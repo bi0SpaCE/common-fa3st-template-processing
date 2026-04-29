@@ -43,12 +43,8 @@
     <properties>
         <checkstyle.version>10.16.0</checkstyle.version>
         <faaast-service.version>1.4.0-SNAPSHOT</faaast-service.version>
-        <failsafe.version>3.3.2</failsafe.version>
-        <fmi4j.version>0.38.0</fmi4j.version>
         <jackson.version>2.21.2</jackson.version>
-        <jaxb-runtime.version>2.3.3</jaxb-runtime.version>
         <junit.version>4.13.2</junit.version>
-        <kotlin.version>2.0.0</kotlin.version>
         <logback.version>1.5.6</logback.version>
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
@@ -123,35 +119,10 @@
             <version>${faaast-service.version}</version>
         </dependency>
         <dependency>
-            <groupId>dev.failsafe</groupId>
-            <artifactId>failsafe</artifactId>
-            <version>${failsafe.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>info.laht.fmi4j</groupId>
-            <artifactId>fmi-import</artifactId>
-            <version>${fmi4j.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>info.laht.fmi4j</groupId>
-            <artifactId>fmi-md</artifactId>
-            <version>${fmi4j.version}</version>
-        </dependency>
-        <dependency>
             <groupId>junit</groupId>
             <artifactId>junit</artifactId>
             <version>${junit.version}</version>
             <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.glassfish.jaxb</groupId>
-            <artifactId>jaxb-runtime</artifactId>
-            <version>${jaxb-runtime.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.jetbrains.kotlin</groupId>
-            <artifactId>kotlin-stdlib</artifactId>
-            <version>${kotlin.version}</version>
         </dependency>
         <dependency>
             <groupId>org.mockito</groupId>
