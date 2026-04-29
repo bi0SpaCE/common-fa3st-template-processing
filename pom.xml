@@ -3,7 +3,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>eu.bi0space.dt</groupId>
     <artifactId>smt-process</artifactId>
-    <version>1.0.0-SNAPSHOT</version>
+    <version>0.1.0-SNAPSHOT</version>
     <packaging>jar</packaging>
     <name>smt-process-processor</name>
     <description>SMT Process for bi0SpaCE SMT Process</description>
