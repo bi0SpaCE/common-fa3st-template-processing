@@ -12,26 +12,26 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package eu.modapto.dt.faaast.service.smt.simulation;
+package eu.bi0space.dt.faaast.service.smt.process.v01;
 
 import de.fraunhofer.iosb.ilt.faaast.service.submodeltemplate.SubmodelTemplateProcessorConfig;
 import org.eclipse.digitaltwin.aas4j.v3.model.builder.ExtendableBuilder;
 
 
 /**
- * Configuration class for {@link SimulationSubmodelTemplateProcessor}.
+ * Configuration class for {@link ProcessSubmodelTemplateProcessor}.
  */
-public class SimulationSubmodelTemplateProcessorConfig extends SubmodelTemplateProcessorConfig<SimulationSubmodelTemplateProcessor> {
+public class ProcessSubmodelTemplateProcessorConfig extends SubmodelTemplateProcessorConfig<ProcessSubmodelTemplateProcessor> {
 
-    private boolean returnResultsForEachStep = false;
+    private String dataCollectionAndObservationFrameworkEndpoint;
 
-    public boolean getReturnResultsForEachStep() {
-        return returnResultsForEachStep;
+    public String getDataCollectionAndObservationFrameworkEndpoint() {
+        return dataCollectionAndObservationFrameworkEndpoint;
     }
 
 
-    public void setReturnResultsForEachStep(boolean returnResultsForEachStep) {
-        this.returnResultsForEachStep = returnResultsForEachStep;
+    public void setDataCollectionAndObservationFrameworkEndpoint(String dataCollectionAndObservationFrameworkEndpoint) {
+        this.dataCollectionAndObservationFrameworkEndpoint = dataCollectionAndObservationFrameworkEndpoint;
     }
 
 
@@ -39,7 +39,7 @@ public class SimulationSubmodelTemplateProcessorConfig extends SubmodelTemplateP
         return new Builder();
     }
 
-    public static class Builder extends ExtendableBuilder<SimulationSubmodelTemplateProcessorConfig, Builder> {
+    public static class Builder extends ExtendableBuilder<ProcessSubmodelTemplateProcessorConfig, Builder> {
 
         @Override
         protected Builder getSelf() {
@@ -48,13 +48,13 @@ public class SimulationSubmodelTemplateProcessorConfig extends SubmodelTemplateP
 
 
         @Override
-        protected SimulationSubmodelTemplateProcessorConfig newBuildingInstance() {
-            return new SimulationSubmodelTemplateProcessorConfig();
+        protected ProcessSubmodelTemplateProcessorConfig newBuildingInstance() {
+            return new ProcessSubmodelTemplateProcessorConfig();
         }
 
 
-        public Builder returnResultsForEachStep(boolean value) {
-            getBuildingInstance().setReturnResultsForEachStep(value);
+        public Builder dataCollectionAndObservationFrameworkEndpoint(String value) {
+            getBuildingInstance().setDataCollectionAndObservationFrameworkEndpoint(value);
             return getSelf();
         }
 
