@@ -1,0 +1,15 @@
+info:
+  name: Delete Process
+  type: http
+  seq: 7
+
+http:
+  method: DELETE
+  url: https://localhost/api/v3.0/submodels/aHR0cHM6Ly9iaTBzcGFjZS5jb20vYWFzL3Byb2Nlc3MvMDg3ZTRkZDgtOTM0Zi00NGNmLWIxYTQtYTdlMWI3YjYxOWIy
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

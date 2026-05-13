@@ -22,12 +22,14 @@ import de.fraunhofer.iosb.ilt.faaast.service.filestorage.memory.FileStorageInMem
 import de.fraunhofer.iosb.ilt.faaast.service.messagebus.internal.MessageBusInternalConfig;
 import de.fraunhofer.iosb.ilt.faaast.service.persistence.memory.PersistenceInMemoryConfig;
 import java.util.concurrent.CountDownLatch;
+import org.junit.Ignore;
 import org.junit.Test;
 
 
 public class ProcessSubmodelTemplateProcessorTest {
 
     @Test
+    @Ignore
     public void startServiceForManualTesting() throws Exception {
         Service service = new Service(
                 new ServiceConfig.Builder()
