@@ -12,13 +12,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package eu.bi0space.dt.faaast.service.smt.process.v02;
+package eu.bi0space.dt.faaast.service.smt.process;
 
-import static eu.bi0space.dt.faaast.service.smt.process.v02.Constants.PROCESS_SERVICES_ID_SHORT;
-import static eu.bi0space.dt.faaast.service.smt.process.v02.Constants.QUALIFIER_EXPRESSION;
-import static eu.bi0space.dt.faaast.service.smt.process.v02.Constants.QUALIFIER_EXPRESSION_TYPE;
-import static eu.bi0space.dt.faaast.service.smt.process.v02.Constants.QUALIFIER_PROPERTY_SOURCE_SEMANTIC_ID;
-import static eu.bi0space.dt.faaast.service.smt.process.v02.Constants.QUALIFIER_PROPERTY_SOURCE_TYPE_SENSOR_ID;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.PROCESS_SERVICES_ID_SHORT;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.QUALIFIER_PROPERTY_SOURCE_SEMANTIC_ID;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.QUALIFIER_PROPERTY_SOURCE_TYPE_COMPUTED;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.QUALIFIER_PROPERTY_SOURCE_TYPE_SENSOR_ID;
 
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -176,8 +175,8 @@ public class FormulaEvaluator {
             }
             Optional<String> expression = property.getQualifiers().stream()
                     .filter(x -> x.getKind() == QualifierKind.VALUE_QUALIFIER)
-                    .filter(x -> ReferenceHelper.equals(x.getSemanticId(), QUALIFIER_EXPRESSION))
-                    .filter(x -> Objects.equals(x.getType(), QUALIFIER_EXPRESSION_TYPE))
+                    .filter(x -> ReferenceHelper.equals(x.getSemanticId(), QUALIFIER_PROPERTY_SOURCE_SEMANTIC_ID))
+                    .filter(x -> Objects.equals(x.getType(), QUALIFIER_PROPERTY_SOURCE_TYPE_COMPUTED))
                     .map(x -> x.getValue())
                     .findFirst();
             if (expression.isPresent()) {

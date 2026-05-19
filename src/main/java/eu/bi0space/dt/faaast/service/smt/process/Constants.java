@@ -12,7 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package eu.bi0space.dt.faaast.service.smt.process.v02;
+package eu.bi0space.dt.faaast.service.smt.process;
 
 import de.fraunhofer.iosb.ilt.faaast.service.util.ReferenceBuilder;
 import org.eclipse.digitaltwin.aas4j.v3.model.Reference;
@@ -52,6 +52,8 @@ public class Constants {
     public static final Reference PROCESS_CREATE_BATCH_BATCH_ID_SEMANTIC_ID = smtProcess("/CreateBatch/BatchID");
     public static final Reference PROCESS_CREATE_BATCH_START_SEMANTIC_ID = smtProcess("/CreateBatch/Start");
     public static final Reference PROCESS_CREATE_BATCH_END_SEMANTIC_ID = smtProcess("/CreateBatch/End");
+    public static final Reference PROCESS_CREATE_BATCH_OUTPUT_AMOUNT_SEMANTIC_ID = smtProcess("/CreateBatch/OutputAmount");
+    public static final Reference PROCESS_CREATE_BATCH_OUTPUT_UNIT_SEMANTIC_ID = smtProcess("/CreateBatch/OutputUnit");
     public static final Reference PROCESS_CREATE_BATCH_BATCH_ENDPOINT_SEMANTIC_ID = smtProcess("/CreateBatch/BatchEndpoint");
     public static final Reference PROCESS_SERVICES_SEMANTIC_ID = smtProcess("/Services");
     public static final Reference PROCESS_SERVICES_SERVICE_SEMANTIC_ID = smtProcess("/Services/Service");
@@ -63,6 +65,8 @@ public class Constants {
     public static final String PROCESS_CREATE_BATCH_BATCH_ID_ID_SHORT = "BatchID";
     public static final String PROCESS_CREATE_BATCH_START_ID_SHORT = "Start";
     public static final String PROCESS_CREATE_BATCH_END_ID_SHORT = "End";
+    public static final String PROCESS_CREATE_BATCH_OUTPUT_AMOUNT_ID_SHORT = "OutputAmount";
+    public static final String PROCESS_CREATE_BATCH_OUTPUT_UNIT_ID_SHORT = "OutputUnit";
     public static final String PROCESS_CREATE_BATCH_BATCH_ENDPOINT_ID_SHORT = "BatchEndpoint";
     public static final String PROCESS_SERVICES_ID_SHORT = "Services";
     public static final String PROCESS_BATCH_TEMPLATE_ID_SHORT = "BatchTemplate";
@@ -77,8 +81,7 @@ public class Constants {
     public static final Reference BATCH_OUTPUT_UNIT_SEMANTIC_ID = smtBatch("/OutputUnit");
     public static final Reference BATCH_OUTPUT_AMOUNT_SEMANTIC_ID = smtBatch("/OutputAmount");
     public static final Reference BATCH_TAG_SEMANTIC_ID = smtBatch("/Tag");
-    public static final Reference BATCH_DPP_TEMPLATES_SEMANTIC_ID = smtBatch("/DPPTemplates");
-    public static final Reference BATCH_DPP_TEMPLATES_DPP_TEMPLATE_SEMANTIC_ID = smtBatch("/DPPTemplates/DPPTemplate");
+    public static final Reference BATCH_DPP_TEMPLATE_SEMANTIC_ID = smtBatch("/DPPTemplates/DPPTemplate");
 
     public static final String BATCH_BATCH_NO_ID_SHORT = "BatchNo";
     public static final String BATCH_START_ID_SHORT = "Start";
@@ -96,9 +99,6 @@ public class Constants {
     public static final String QUALIFIER_PROPERTY_SOURCE_TYPE_SENSOR_ID = "SensorID";
     public static final String QUALIFIER_PROPERTY_SOURCE_TYPE_USER_PROVIDED = "UserProvided";
     public static final String QUALIFIER_PROPERTY_SOURCE_TYPE_COMPUTED = "Computed";
-
-    public static final Reference QUALIFIER_EXPRESSION = qualifier("/Expression");
-    public static final String QUALIFIER_EXPRESSION_TYPE = "Expression";
 
     public static final Reference QUALIFIER_SERVICE_EXECUTION_SEMANTIC_ID = qualifier("/ServiceExecution");
     public static final String QUALIFIER_SERVICE_EXECUTION_TYPE_BATCH_LEVEL = "BatchLevel";

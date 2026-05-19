@@ -1,7 +1,7 @@
 info:
   name: Invoke Create Batch
   type: http
-  seq: 4
+  seq: 5
 
 http:
   method: POST
@@ -11,12 +11,22 @@ http:
     data: |-
       {
         "inputArguments": {
-          "BatchID": "foo",
+          "BatchID": "123",
           "Start": "2026-04-24T16:30:00",
-          "End": "2026-04-24T17:00:00Z"
+          "End": "2026-04-24T17:00:00Z",
+          "OutputAmount": "50",
+          "OutputUnit": "pc"
         }
       }
   auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const data = res.body;
+        const batchEndpoint = data.outputArguments.BatchEndpoint;
+        bru.setVar("batchEndpoint", batchEndpoint);
 
 settings:
   encodeUrl: true

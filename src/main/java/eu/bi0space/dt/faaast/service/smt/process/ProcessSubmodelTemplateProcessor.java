@@ -12,21 +12,28 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package eu.bi0space.dt.faaast.service.smt.process.v02;
+package eu.bi0space.dt.faaast.service.smt.process;
 
-import static eu.bi0space.dt.faaast.service.smt.process.v02.Constants.*;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.*;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.google.common.net.MediaType;
 import de.fraunhofer.iosb.ilt.faaast.service.ServiceContext;
+import de.fraunhofer.iosb.ilt.faaast.service.assetconnection.http.util.HttpConstants;
 import de.fraunhofer.iosb.ilt.faaast.service.assetconnection.lambda.provider.LambdaOperationProvider;
 import de.fraunhofer.iosb.ilt.faaast.service.assetconnection.mqtt.MqttAssetConnectionConfig;
 import de.fraunhofer.iosb.ilt.faaast.service.assetconnection.mqtt.provider.config.MqttSubscriptionProviderConfig;
 import de.fraunhofer.iosb.ilt.faaast.service.config.CoreConfig;
 import de.fraunhofer.iosb.ilt.faaast.service.dataformat.DeserializationException;
 import de.fraunhofer.iosb.ilt.faaast.service.dataformat.EnvironmentSerializationManager;
+import de.fraunhofer.iosb.ilt.faaast.service.endpoint.http.HttpEndpoint;
 import de.fraunhofer.iosb.ilt.faaast.service.exception.ConfigurationInitializationException;
 import de.fraunhofer.iosb.ilt.faaast.service.model.EnvironmentContext;
+import de.fraunhofer.iosb.ilt.faaast.service.model.Interface;
 import de.fraunhofer.iosb.ilt.faaast.service.model.SemanticIdPath;
+import de.fraunhofer.iosb.ilt.faaast.service.model.TypedInMemoryFile;
 import de.fraunhofer.iosb.ilt.faaast.service.model.api.modifier.QueryModifier;
 import de.fraunhofer.iosb.ilt.faaast.service.model.api.paging.Page;
 import de.fraunhofer.iosb.ilt.faaast.service.model.api.paging.PagingInfo;
@@ -37,11 +44,12 @@ import de.fraunhofer.iosb.ilt.faaast.service.model.serialization.DataFormat;
 import de.fraunhofer.iosb.ilt.faaast.service.model.visitor.AssetAdministrationShellElementWalker;
 import de.fraunhofer.iosb.ilt.faaast.service.model.visitor.DefaultAssetAdministrationShellElementVisitor;
 import de.fraunhofer.iosb.ilt.faaast.service.submodeltemplate.SubmodelTemplateProcessor;
-import de.fraunhofer.iosb.ilt.faaast.service.util.EncodingHelper;
 import de.fraunhofer.iosb.ilt.faaast.service.util.EnvironmentHelper;
 import de.fraunhofer.iosb.ilt.faaast.service.util.LambdaExceptionHelper;
 import de.fraunhofer.iosb.ilt.faaast.service.util.ReferenceBuilder;
 import de.fraunhofer.iosb.ilt.faaast.service.util.ReferenceHelper;
+import eu.bi0space.dt.faaast.service.smt.process.model.TracingData;
+import eu.bi0space.dt.faaast.service.smt.process.util.FileExtensionHelper;
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -70,6 +78,7 @@ import java.util.stream.Stream;
 import org.eclipse.digitaltwin.aas4j.v3.model.AssetAdministrationShell;
 import org.eclipse.digitaltwin.aas4j.v3.model.Blob;
 import org.eclipse.digitaltwin.aas4j.v3.model.DataTypeDefXsd;
+import org.eclipse.digitaltwin.aas4j.v3.model.File;
 import org.eclipse.digitaltwin.aas4j.v3.model.KeyTypes;
 import org.eclipse.digitaltwin.aas4j.v3.model.Operation;
 import org.eclipse.digitaltwin.aas4j.v3.model.OperationVariable;
@@ -77,6 +86,7 @@ import org.eclipse.digitaltwin.aas4j.v3.model.Property;
 import org.eclipse.digitaltwin.aas4j.v3.model.QualifierKind;
 import org.eclipse.digitaltwin.aas4j.v3.model.Reference;
 import org.eclipse.digitaltwin.aas4j.v3.model.Submodel;
+import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultFile;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultOperationVariable;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultProperty;
 import org.slf4j.Logger;
@@ -95,6 +105,9 @@ public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcess
     private ServiceContext serviceContext;
     private final Map<String, Submodel> submodels = new HashMap<>();
     private Map<String, MqttAssetConnectionConfig> assetConnections = new HashMap<>();
+    private final ObjectMapper mapper = new ObjectMapper()
+            .registerModule(new JavaTimeModule())
+            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
 
     @Override
     public boolean accept(Submodel submodel) {
@@ -222,6 +235,51 @@ public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcess
     }
 
 
+    private void fetchAndAddTag(Submodel batchSubmodel, String batchId) throws PersistenceException {
+        File tagFile;
+        try {
+            tagFile = EnvironmentHelper.resolve(ReferenceBuilder.forSubmodel(batchSubmodel.getId(), BATCH_TAG_ID_SHORT), batchSubmodel, File.class);
+        }
+        catch (ResourceNotFoundException e) {
+            tagFile = new DefaultFile.Builder()
+                    .idShort(BATCH_TAG_ID_SHORT)
+                    .semanticId(BATCH_TAG_SEMANTIC_ID)
+                    .build();
+            batchSubmodel.getSubmodelElements().add(tagFile);
+        }
+        TypedInMemoryFile tag = generateTag(batchId);
+        tag.setPath("./tag" + FileExtensionHelper.determineFileExtensionForImage(tag));
+        tagFile.setContentType(tag.getContentType());
+        tagFile.setValue(tag.getPath());
+        serviceContext.getFileStorage().save(tag);
+    }
+
+
+    private TracingData getMaterialFlowTracingData(String batchId) throws PersistenceException {
+        try {
+            URL url = new URI(String.format("%s/batch/%s", config.getTracingEndpoint(), batchId)).toURL();
+            HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+            connection.setRequestMethod("GET");
+            connection.setDoOutput(true);
+            connection.setRequestProperty("Content-Type", "application/json");
+
+            int responseCode = connection.getResponseCode();
+            if (responseCode >= 200 && responseCode < 300) {
+                return mapper.readValue(connection.getInputStream(), TracingData.class);
+            }
+            else {
+                throw new RuntimeException(String.format(
+                        "failed to generate tag (reason: %s)",
+                        new BufferedReader(new InputStreamReader(connection.getInputStream()))
+                                .lines().reduce("", (acc, line) -> acc + line)));
+            }
+        }
+        catch (URISyntaxException | IOException e) {
+            throw new RuntimeException(String.format("failed to generate tag (reason: %s)", e.getMessage()), e);
+        }
+    }
+
+
     private OperationVariable[] createBatchOperation(String processSubmodelId, OperationVariable[] input, OperationVariable[] inoutput) {
         if (Objects.isNull(input) || input.length == 0) {
             throw new IllegalArgumentException("missing input arguments (expected: 3, found: 0)");
@@ -229,18 +287,25 @@ public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcess
         String batchId = getInputProperty(input, PROCESS_CREATE_BATCH_BATCH_ID_ID_SHORT, DataTypeDefXsd.STRING).getValue();
         Instant start = parseDateTime(getInputProperty(input, PROCESS_CREATE_BATCH_START_ID_SHORT, DataTypeDefXsd.DATE_TIME).getValue());
         Instant end = parseDateTime(getInputProperty(input, PROCESS_CREATE_BATCH_END_ID_SHORT, DataTypeDefXsd.DATE_TIME).getValue());
+        Double outputAmount = Double.valueOf(getInputProperty(input, PROCESS_CREATE_BATCH_OUTPUT_AMOUNT_ID_SHORT, DataTypeDefXsd.DOUBLE).getValue());
+        String outputUnit = getInputProperty(input, PROCESS_CREATE_BATCH_OUTPUT_UNIT_ID_SHORT, DataTypeDefXsd.STRING).getValue();
         try {
             Submodel batchSubmodel = instantiateBatchTemplate(processSubmodelId, start, end);
             // fetch fixed data from other systems, generate tag, etc
             // start, end, batchNo, OutputUnit, OutputAmount
-            Blob tagBlob = EnvironmentHelper.resolve(ReferenceBuilder.forSubmodel(batchSubmodel.getId(), BATCH_TAG_ID_SHORT), batchSubmodel, Blob.class);
-            tagBlob.setValue(generateTag(batchId));
+            fetchAndAddTag(batchSubmodel, batchId);
             EnvironmentHelper.resolve(ReferenceBuilder.forSubmodel(batchSubmodel.getId(), BATCH_START_ID_SHORT), batchSubmodel, Property.class)
                     .setValue(DateTimeFormatter.ISO_INSTANT.format(start));
-            EnvironmentHelper.resolve(ReferenceBuilder.forSubmodel(batchSubmodel.getId(), BATCH_START_ID_SHORT), batchSubmodel, Property.class)
+            EnvironmentHelper.resolve(ReferenceBuilder.forSubmodel(batchSubmodel.getId(), BATCH_END_ID_SHORT), batchSubmodel, Property.class)
                     .setValue(DateTimeFormatter.ISO_INSTANT.format(end));
+            EnvironmentHelper.resolve(ReferenceBuilder.forSubmodel(batchSubmodel.getId(), BATCH_OUTPUT_AMOUNT_ID_SHORT), batchSubmodel, Property.class)
+                    .setValue(Double.toString(outputAmount));
+            EnvironmentHelper.resolve(ReferenceBuilder.forSubmodel(batchSubmodel.getId(), BATCH_OUTPUT_UNIT_ID_SHORT), batchSubmodel, Property.class)
+                    .setValue(outputUnit);
             // not sure how to include Material Flow Tracing
-            // not sure where to get OutputUnit and OutputAmount
+            TracingData materialFlowTracingData = getMaterialFlowTracingData(batchId);
+            EnvironmentHelper.resolve(ReferenceBuilder.forSubmodel(batchSubmodel.getId(), BATCH_BATCH_NO_ID_SHORT), batchSubmodel, Property.class)
+                    .setValue(materialFlowTracingData.batchNo());
 
             serviceContext.getPersistence().save(batchSubmodel);
             AssetAdministrationShell aas = findParent(processSubmodelId);
@@ -250,9 +315,7 @@ public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcess
                     new DefaultOperationVariable.Builder()
                             .value(new DefaultProperty.Builder()
                                     .idShort(PROCESS_CREATE_BATCH_BATCH_ENDPOINT_ID_SHORT)
-                                    .value(String.format("%s/api/v3.0/submodels/%s",
-                                            coreConfig.getCallbackAddress(),
-                                            EncodingHelper.base64UrlEncode(batchSubmodel.getId())))
+                                    .value(getSubmodelEndpoint(batchSubmodel.getId()))
                                     .build())
                             .build()
             };
@@ -271,8 +334,25 @@ public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcess
         }
     }
 
+    private static final String REGEX_SUBMODEL_ENDPOINT = String.format("^%s-[0-9]+\\.[0-9]+$", Interface.SUBMODEL.getName());
 
-    private byte[] generateTag(String batchId) {
+    private String getSubmodelEndpoint(String submodelId) {
+        return serviceContext.getEndpoints().stream()
+                .filter(HttpEndpoint.class::isInstance)
+                .map(HttpEndpoint.class::cast)
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException("No HTTP endpoint found"))
+                .getSubmodelEndpointInformation(submodelId)
+                .stream()
+                .filter(x -> x.get_interface().matches(REGEX_SUBMODEL_ENDPOINT))
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException(String.format("No endpoint information for interface %s found", Interface.SUBMODEL.getName())))
+                .getProtocolInformation()
+                .getHref();
+    }
+
+
+    private TypedInMemoryFile generateTag(String batchId) {
         try {
             URL url = new URI(String.format("%s/generate-tag", config.getTaggingEndpoint())).toURL();
             HttpURLConnection connection = (HttpURLConnection) url.openConnection();
@@ -305,7 +385,10 @@ public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcess
                 while ((bytesRead = inputStream.read(buffer)) != -1) {
                     baos.write(buffer, 0, bytesRead);
                 }
-                return baos.toByteArray();
+                return new TypedInMemoryFile.Builder()
+                        .contentType(connection.getHeaderField(HttpConstants.CONTENT_TYPE))
+                        .content(baos.toByteArray())
+                        .build();
             }
         }
         catch (URISyntaxException | IOException e) {

@@ -12,7 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package eu.bi0space.dt.faaast.service.smt.process.v02;
+package eu.bi0space.dt.faaast.service.smt.process;
 
 import de.fraunhofer.iosb.ilt.faaast.service.Service;
 import de.fraunhofer.iosb.ilt.faaast.service.config.CoreConfig;
@@ -22,14 +22,12 @@ import de.fraunhofer.iosb.ilt.faaast.service.filestorage.memory.FileStorageInMem
 import de.fraunhofer.iosb.ilt.faaast.service.messagebus.internal.MessageBusInternalConfig;
 import de.fraunhofer.iosb.ilt.faaast.service.persistence.memory.PersistenceInMemoryConfig;
 import java.util.concurrent.CountDownLatch;
-import org.junit.Ignore;
 import org.junit.Test;
 
 
 public class ProcessSubmodelTemplateProcessorTest {
 
     @Test
-    @Ignore
     public void startServiceForManualTesting() throws Exception {
         Service service = new Service(
                 new ServiceConfig.Builder()
@@ -45,6 +43,7 @@ public class ProcessSubmodelTemplateProcessorTest {
                                 .dataCollectionAndObservationFrameworkRestEndpoint("http://localhost:5002")
                                 .dataCollectionAndObservationFrameworkMqttEndpoint("tcp://localhost:1883")
                                 .taggingEndpoint("http://localhost:5003")
+                                .tracingEndpoint("http://localhost:5001")
                                 .build())
                         .build());
         service.start();

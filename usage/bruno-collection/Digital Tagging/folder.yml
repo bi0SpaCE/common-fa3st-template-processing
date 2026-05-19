@@ -1,7 +1,7 @@
 info:
   name: Digital Tagging
   type: folder
-  seq: 9
+  seq: 12
 
 request:
   auth: inherit

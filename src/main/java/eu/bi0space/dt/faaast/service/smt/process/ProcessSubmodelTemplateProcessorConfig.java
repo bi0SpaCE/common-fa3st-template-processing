@@ -12,7 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package eu.bi0space.dt.faaast.service.smt.process.v02;
+package eu.bi0space.dt.faaast.service.smt.process;
 
 import de.fraunhofer.iosb.ilt.faaast.service.submodeltemplate.SubmodelTemplateProcessorConfig;
 import java.util.Objects;
@@ -27,6 +27,7 @@ public class ProcessSubmodelTemplateProcessorConfig extends SubmodelTemplateProc
     private String dataCollectionAndObservationFrameworkRestEndpoint;
     private String dataCollectionAndObservationFrameworkMqttEndpoint;
     private String taggingEndpoint;
+    private String tracingEndpoint;
 
     public String getDataCollectionAndObservationFrameworkRestEndpoint() {
         return dataCollectionAndObservationFrameworkRestEndpoint;
@@ -58,6 +59,16 @@ public class ProcessSubmodelTemplateProcessorConfig extends SubmodelTemplateProc
     }
 
 
+    public String getTracingEndpoint() {
+        return tracingEndpoint;
+    }
+
+
+    public void setTracingEndpoint(String tracingEndpoint) {
+        this.tracingEndpoint = tracingEndpoint;
+    }
+
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -69,8 +80,8 @@ public class ProcessSubmodelTemplateProcessorConfig extends SubmodelTemplateProc
         ProcessSubmodelTemplateProcessorConfig other = (ProcessSubmodelTemplateProcessorConfig) o;
         return Objects.equals(dataCollectionAndObservationFrameworkRestEndpoint, other.dataCollectionAndObservationFrameworkRestEndpoint)
                 && Objects.equals(dataCollectionAndObservationFrameworkMqttEndpoint, other.dataCollectionAndObservationFrameworkMqttEndpoint)
-                && Objects.equals(taggingEndpoint, other.taggingEndpoint);
-
+                && Objects.equals(taggingEndpoint, other.taggingEndpoint)
+                && Objects.equals(tracingEndpoint, other.tracingEndpoint);
     }
 
 
@@ -79,7 +90,8 @@ public class ProcessSubmodelTemplateProcessorConfig extends SubmodelTemplateProc
         return Objects.hash(
                 dataCollectionAndObservationFrameworkRestEndpoint,
                 dataCollectionAndObservationFrameworkMqttEndpoint,
-                taggingEndpoint);
+                taggingEndpoint,
+                tracingEndpoint);
     }
 
 
@@ -115,6 +127,12 @@ public class ProcessSubmodelTemplateProcessorConfig extends SubmodelTemplateProc
 
         public Builder taggingEndpoint(String value) {
             getBuildingInstance().setTaggingEndpoint(value);
+            return getSelf();
+        }
+
+
+        public Builder tracingEndpoint(String value) {
+            getBuildingInstance().setTracingEndpoint(value);
             return getSelf();
         }
 

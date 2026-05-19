@@ -1,6 +1,9 @@
 *~
 *.autosave
 
+### AASX Package Explorer ###
+src/main/resources/backup/**
+
 ### IntelliJ ###
 *.iml
 .idea/
