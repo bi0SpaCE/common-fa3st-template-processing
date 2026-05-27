@@ -24,7 +24,7 @@ import org.eclipse.digitaltwin.aas4j.v3.model.Reference;
 public class Constants {
     private Constants() {}
 
-    private static final String VERSION_SUFFIX = "/0/2";
+    private static final String VERSION_SUFFIX = "";
 
     private static Reference build(String path) {
         return ReferenceBuilder.global(String.format("https://bi0space.com/aas%s%s", path, VERSION_SUFFIX));
@@ -58,8 +58,7 @@ public class Constants {
     public static final Reference PROCESS_SERVICES_SEMANTIC_ID = smtProcess("/Services");
     public static final Reference PROCESS_SERVICES_SERVICE_SEMANTIC_ID = smtProcess("/Services/Service");
     public static final Reference PROCESS_BATCH_TEMPLATE_SEMANTIC_ID = smtProcess("/BatchTemplate");
-    public static final Reference PROCESS_DPP_TEMPLATES_SEMANTIC_ID = smtProcess("/DPPTemplates");
-    public static final Reference PROCESS_DPP_TEMPLATES_DPP_TEMPLATE_SEMANTIC_ID = smtProcess("/DPPTemplates/DPPTemplate");
+    public static final Reference PROCESS_DPP_TEMPLATE_SEMANTIC_ID = smtProcess("/DPPTemplate");
 
     public static final String PROCESS_CREATE_BATCH_ID_SHORT = "CreateBatch";
     public static final String PROCESS_CREATE_BATCH_BATCH_ID_ID_SHORT = "BatchID";
@@ -70,7 +69,7 @@ public class Constants {
     public static final String PROCESS_CREATE_BATCH_BATCH_ENDPOINT_ID_SHORT = "BatchEndpoint";
     public static final String PROCESS_SERVICES_ID_SHORT = "Services";
     public static final String PROCESS_BATCH_TEMPLATE_ID_SHORT = "BatchTemplate";
-    public static final String PROCESS_DPP_TEMPLATES_ID_SHORT = "DPPTemplates";
+    public static final String PROCESS_DPP_TEMPLATE_ID_SHORT = "DPPTemplate";
 
     // SMT Batch
     public static final Reference SMT_BATCH_SEMANTIC_ID = smtBatch("");
@@ -81,7 +80,9 @@ public class Constants {
     public static final Reference BATCH_OUTPUT_UNIT_SEMANTIC_ID = smtBatch("/OutputUnit");
     public static final Reference BATCH_OUTPUT_AMOUNT_SEMANTIC_ID = smtBatch("/OutputAmount");
     public static final Reference BATCH_TAG_SEMANTIC_ID = smtBatch("/Tag");
-    public static final Reference BATCH_DPP_TEMPLATE_SEMANTIC_ID = smtBatch("/DPPTemplates/DPPTemplate");
+    public static final Reference BATCH_DPP_SEMANTIC_ID = smtBatch("/DPP");
+    public static final Reference BATCH_CREATE_DPP_SEMANTIC_ID = smtProcess("/CreateDPP");
+    public static final Reference BATCH_CREATE_DPP_DPP_ENDPOINT_SEMANTIC_ID = smtProcess("/CreateDPP/DPPEndpoint");
 
     public static final String BATCH_BATCH_NO_ID_SHORT = "BatchNo";
     public static final String BATCH_START_ID_SHORT = "Start";
@@ -89,7 +90,9 @@ public class Constants {
     public static final String BATCH_OUTPUT_UNIT_ID_SHORT = "OutputUnit";
     public static final String BATCH_OUTPUT_AMOUNT_ID_SHORT = "OutputAmount";
     public static final String BATCH_TAG_ID_SHORT = "Tag";
-    public static final String BATCH_DPP_TEMPLATES_ID_SHORT = "DppTemplates";
+    public static final String BATCH_DPP_ID_SHORT = "DPP";
+    public static final String BATCH_CREATE_DPP_ID_SHORT = "CreateDPP";
+    public static final String BATCH_CREATE_DPP_DPP_ENDPOINT_ID_SHORT = "DPPEndpoint";
 
     // Qualifiers
     public static final Reference QUALIFIER_SMT_CARDINALITY_SEMANTIC_ID = ReferenceBuilder.global("https://admin-shell.io/SubmodelTemplates/Cardinality/1/0");

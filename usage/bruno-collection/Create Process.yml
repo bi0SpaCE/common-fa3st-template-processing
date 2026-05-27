@@ -10,23 +10,19 @@ http:
     type: json
     data: |-
       {
-          "idShort": "PeperoniPizzaProcess",
+          "idShort": "PizzaProcess",
           "displayName": [
               {
                   "language": "en",
-                  "text": "Peperoni Pizza Process"
+                  "text": "Pizza Process"
               }
           ],
           "description": [
               {
                   "language": "en",
-                  "text": "The process of making peperoni pizza."
+                  "text": "The process of making pizza."
               }
           ],
-          "administration": {
-              "version": "1",
-              "revision": "0"
-          },
           "id": "https://bi0space.com/aas/submodels/process/087e4dd8-934f-44cf-b1a4-a7e1b7b619b2",
           "kind": "Instance",
           "semanticId": {
@@ -34,7 +30,7 @@ http:
               "keys": [
                   {
                       "type": "GlobalReference",
-                      "value": "https://bi0space.com/aas/smt/Process/0/2"
+                      "value": "https://bi0space.com/aas/smt/Process"
                   }
               ]
           },
@@ -58,7 +54,7 @@ http:
                       "keys": [
                           {
                               "type": "GlobalReference",
-                              "value": "https://bi0space.com/aas/smt/Process/Property/0/2"
+                              "value": "https://bi0space.com/aas/smt/Process/Property"
                           }
                       ]
                   },
@@ -69,7 +65,7 @@ http:
                               "keys": [
                                   {
                                       "type": "GlobalReference",
-                                      "value": "https://bi0space.com/aas/smt/qualifier/PropertySource/0/2"
+                                      "value": "https://bi0space.com/aas/smt/qualifier/PropertySource"
                                   }
                               ]
                           },
@@ -77,6 +73,49 @@ http:
                           "type": "SensorID",
                           "valueType": "xs:string",
                           "value": "34805d71-48ae-47d3-b3a0-c7a5a6b605cc"
+                      }
+                  ],
+                  "valueType": "xs:double",
+                  "modelType": "Property"
+              },
+              {
+                  "idShort": "OvenPowerConsumption",
+                  "displayName": [
+                      {
+                          "language": "en",
+                          "text": "Oven Power Consumption"
+                      }
+                  ],
+                  "description": [
+                      {
+                          "language": "en",
+                          "text": "The electrical power consumption of the oven in Watt."
+                      }
+                  ],
+                  "semanticId": {
+                      "type": "ExternalReference",
+                      "keys": [
+                          {
+                              "type": "GlobalReference",
+                              "value": "https://bi0space.com/aas/smt/Process/Property"
+                          }
+                      ]
+                  },
+                  "qualifiers": [
+                      {
+                          "semanticId": {
+                              "type": "ExternalReference",
+                              "keys": [
+                                  {
+                                      "type": "GlobalReference",
+                                      "value": "https://bi0space.com/aas/smt/qualifier/PropertySource"
+                                  }
+                              ]
+                          },
+                          "kind": "ValueQualifier",
+                          "type": "SensorID",
+                          "valueType": "xs:string",
+                          "value": "f887ee48-e744-47b9-b78b-5ee41743e108"
                       }
                   ],
                   "valueType": "xs:double",
@@ -101,7 +140,7 @@ http:
                       "keys": [
                           {
                               "type": "GlobalReference",
-                              "value": "https://bi0space.com/aas/smt/Process/Property/0/2"
+                              "value": "https://bi0space.com/aas/smt/Process/Property"
                           }
                       ]
                   },
@@ -109,166 +148,33 @@ http:
                   "modelType": "Property"
               },
               {
-                  "idShort": "OvenPowerConsumption",
-                  "displayName": [
-                      {
-                          "language": "en",
-                          "text": "Oven Power Consumption"
-                      }
-                  ],
-                  "description": [
-                      {
-                          "language": "en",
-                          "text": "The electrical power consumption of the oven in Watt."
-                      }
-                  ],
+                  "idShort": "BatchTemplate",
                   "semanticId": {
                       "type": "ExternalReference",
                       "keys": [
                           {
                               "type": "GlobalReference",
-                              "value": "https://bi0space.com/aas/smt/Process/Property/0/2"
+                              "value": "https://bi0space.com/aas/smt/Process/BatchTemplate"
                           }
                       ]
                   },
-                  "qualifiers": [
-                      {
-                          "semanticId": {
-                              "type": "ExternalReference",
-                              "keys": [
-                                  {
-                                      "type": "GlobalReference",
-                                      "value": "https://bi0space.com/aas/smt/qualifier/PropertySource/0/2"
-                                  }
-                              ]
-                          },
-                          "kind": "ValueQualifier",
-                          "type": "SensorID",
-                          "valueType": "xs:string",
-                          "value": "f887ee48-e744-47b9-b78b-5ee41743e108"
-                      }
-                  ],
-                  "valueType": "xs:double",
-                  "modelType": "Property"
+                  "value": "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",
+                  "contentType": "application/asset-administration-shell-package+xml",
+                  "modelType": "Blob"
               },
               {
-                  "idShort": "CreateBatch",
-                  "description": [
-                      {
-                          "language": "en",
-                          "text": "Creates a batch DT"
-                      }
-                  ],
+                  "idShort": "DPPTemplate",
                   "semanticId": {
                       "type": "ExternalReference",
                       "keys": [
                           {
                               "type": "GlobalReference",
-                              "value": "https://bi0space.com/aas/smt/Process/CreateBatch/0/2"
+                              "value": "https://bi0space.com/aas/smt/Process/DPPTemplate"
                           }
                       ]
                   },
-                  "inputVariables": [
-                      {
-                          "value": {
-                              "idShort": "BatchID",
-                              "semanticId": {
-                                  "type": "ExternalReference",
-                                  "keys": [
-                                      {
-                                          "type": "GlobalReference",
-                                          "value": "https://bi0space.com/aas/smt/Process/CreateBatch/BatchID/0/2"
-                                      }
-                                  ]
-                              },
-                              "valueType": "xs:string",
-                              "modelType": "Property"
-                          }
-                      },
-                      {
-                          "value": {
-                              "idShort": "Start",
-                              "semanticId": {
-                                  "type": "ExternalReference",
-                                  "keys": [
-                                      {
-                                          "type": "GlobalReference",
-                                          "value": "https://bi0space.com/aas/smt/Process/CreateBatch/Start/0/2"
-                                      }
-                                  ]
-                              },
-                              "valueType": "xs:dateTime",
-                              "modelType": "Property"
-                          }
-                      },
-                      {
-                          "value": {
-                              "idShort": "End",
-                              "semanticId": {
-                                  "type": "ExternalReference",
-                                  "keys": [
-                                      {
-                                          "type": "GlobalReference",
-                                          "value": "https://bi0space.com/aas/smt/Process/CreateBatch/End/0/2"
-                                      }
-                                  ]
-                              },
-                              "valueType": "xs:dateTime",
-                              "modelType": "Property"
-                          }
-                      },
-                      {
-                          "value": {
-                              "idShort": "OutputAmount",
-                              "semanticId": {
-                                  "type": "ExternalReference",
-                                  "keys": [
-                                      {
-                                          "type": "GlobalReference",
-                                          "value": "https://bi0space.com/aas/smt/Process/CreateBatch/OutputAmount/0/2"
-                                      }
-                                  ]
-                              },
-                              "valueType": "xs:double",
-                              "modelType": "Property"
-                          }
-                      },
-                      {
-                          "value": {
-                              "idShort": "OutputUnit",
-                              "semanticId": {
-                                  "type": "ExternalReference",
-                                  "keys": [
-                                      {
-                                          "type": "GlobalReference",
-                                          "value": "https://bi0space.com/aas/smt/Process/CreateBatch/OutputUnit/0/2"
-                                      }
-                                  ]
-                              },
-                              "valueType": "xs:string",
-                              "modelType": "Property"
-                          }
-                      }
-                  ],
-                  "outputVariables": [
-                      {
-                          "value": {
-                              "idShort": "BatchEndpoint",
-                              "semanticId": {
-                                  "type": "ExternalReference",
-                                  "keys": [
-                                      {
-                                          "type": "GlobalReference",
-                                          "value": "https://bi0space.com/aas/smt/Process/CreateBatch/BatchEndpoint/0/2"
-                                      }
-                                  ]
-                              },
-                              "valueType": "xs:string",
-                              "modelType": "Property"
-                          }
-                      }
-                  ],
-                  "modelType": "Operation"
+                  "contentType": "",
+                  "modelType": "Blob"
               },
               {
                   "idShort": "Services",
@@ -277,7 +183,7 @@ http:
                       "keys": [
                           {
                               "type": "GlobalReference",
-                              "value": "https://bi0space.com/aas/smt/Process/Services/0/2"
+                              "value": "https://bi0space.com/aas/smt/Process/Services"
                           }
                       ]
                   },
@@ -295,7 +201,7 @@ http:
                               "keys": [
                                   {
                                       "type": "GlobalReference",
-                                      "value": "https://bi0space.com/aas/smt/Process/Services/Service/0/2"
+                                      "value": "https://bi0space.com/aas/smt/Process/Services/Service"
                                   }
                               ]
                           },
@@ -306,7 +212,7 @@ http:
                                       "keys": [
                                           {
                                               "type": "GlobalReference",
-                                              "value": "https://bi0space.com/aas/smt/qualifier/ServiceExecution/0/2"
+                                              "value": "https://bi0space.com/aas/smt/qualifier/ServiceExecution"
                                           }
                                       ]
                                   },
@@ -321,7 +227,7 @@ http:
                                       "keys": [
                                           {
                                               "type": "GlobalReference",
-                                              "value": "https://bi0space.com/aas/smt/qualifier/ServiceExecution/0/2"
+                                              "value": "https://bi0space.com/aas/smt/qualifier/ServiceExecution"
                                           }
                                       ]
                                   },
@@ -336,7 +242,7 @@ http:
                                       "keys": [
                                           {
                                               "type": "GlobalReference",
-                                              "value": "https://bi0space.com/aas/smt/qualifier/ServiceExecution/0/2"
+                                              "value": "https://bi0space.com/aas/smt/qualifier/ServiceExecution"
                                           }
                                       ]
                                   },
@@ -357,7 +263,7 @@ http:
                                                   "keys": [
                                                       {
                                                           "type": "GlobalReference",
-                                                          "value": "https://bi0space.com/aas/smt/qualifier/PropertySource/0/2"
+                                                          "value": "https://bi0space.com/aas/smt/qualifier/PropertySource"
                                                       }
                                                   ]
                                               },
@@ -387,55 +293,123 @@ http:
                   "modelType": "SubmodelElementCollection"
               },
               {
-                  "idShort": "BatchTemplate",
-                  "semanticId": {
-                      "type": "ExternalReference",
-                      "keys": [
-                          {
-                              "type": "GlobalReference",
-                              "value": "https://bi0space.com/aas/smt/Process/BatchTemplate/0/2"
-                          }
-                      ]
-                  },
-                  "value": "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",
-                  "contentType": "application/asset-administration-shell-package+xml",
-                  "modelType": "Blob"
-              },
-              {
-                  "idShort": "DPPTemplates",
-                  "semanticId": {
-                      "type": "ExternalReference",
-                      "keys": [
-                          {
-                              "type": "GlobalReference",
-                              "value": "https://bi0space.com/aas/smt/Process/DPPTemplates/0/2"
-                          }
-                      ]
-                  },
-                  "value": [
+                  "idShort": "CreateBatch",
+                  "description": [
                       {
-                          "idShort": "DPPTemplatePublicForAll",
-                          "displayName": [
-                              {
-                                  "language": "en",
-                                  "text": "DPP template that is public for everyone in the world"
-                              }
-                          ],
-                          "semanticId": {
-                              "type": "ExternalReference",
-                              "keys": [
-                                  {
-                                      "type": "GlobalReference",
-                                      "value": "https://bi0space.com/aas/smt/Process/DPPTemplates/DPPTemplate/0/2"
-                                  }
-                              ]
-                          },
-                          "value": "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",
-                          "contentType": "application/aas+zip",
-                          "modelType": "Blob"
+                          "language": "en",
+                          "text": "Creates a batch DT"
                       }
                   ],
-                  "modelType": "SubmodelElementCollection"
+                  "semanticId": {
+                      "type": "ExternalReference",
+                      "keys": [
+                          {
+                              "type": "GlobalReference",
+                              "value": "https://bi0space.com/aas/smt/Process/CreateBatch"
+                          }
+                      ]
+                  },
+                  "inputVariables": [
+                      {
+                          "value": {
+                              "idShort": "BatchID",
+                              "semanticId": {
+                                  "type": "ExternalReference",
+                                  "keys": [
+                                      {
+                                          "type": "GlobalReference",
+                                          "value": "https://bi0space.com/aas/smt/Process/CreateBatch/BatchID"
+                                      }
+                                  ]
+                              },
+                              "valueType": "xs:string",
+                              "modelType": "Property"
+                          }
+                      },
+                      {
+                          "value": {
+                              "idShort": "Start",
+                              "semanticId": {
+                                  "type": "ExternalReference",
+                                  "keys": [
+                                      {
+                                          "type": "GlobalReference",
+                                          "value": "https://bi0space.com/aas/smt/Process/CreateBatch/Start"
+                                      }
+                                  ]
+                              },
+                              "valueType": "xs:dateTime",
+                              "modelType": "Property"
+                          }
+                      },
+                      {
+                          "value": {
+                              "idShort": "End",
+                              "semanticId": {
+                                  "type": "ExternalReference",
+                                  "keys": [
+                                      {
+                                          "type": "GlobalReference",
+                                          "value": "https://bi0space.com/aas/smt/Process/CreateBatch/End"
+                                      }
+                                  ]
+                              },
+                              "valueType": "xs:dateTime",
+                              "modelType": "Property"
+                          }
+                      },
+                      {
+                          "value": {
+                              "idShort": "OutputAmount",
+                              "semanticId": {
+                                  "type": "ExternalReference",
+                                  "keys": [
+                                      {
+                                          "type": "GlobalReference",
+                                          "value": "https://bi0space.com/aas/smt/Process/CreateBatch/OutputAmount"
+                                      }
+                                  ]
+                              },
+                              "valueType": "xs:double",
+                              "modelType": "Property"
+                          }
+                      },
+                      {
+                          "value": {
+                              "idShort": "OutputUnit",
+                              "semanticId": {
+                                  "type": "ExternalReference",
+                                  "keys": [
+                                      {
+                                          "type": "GlobalReference",
+                                          "value": "https://bi0space.com/aas/smt/Process/CreateBatch/OutputUnit"
+                                      }
+                                  ]
+                              },
+                              "valueType": "xs:string",
+                              "modelType": "Property"
+                          }
+                      }
+                  ],
+                  "outputVariables": [
+                      {
+                          "value": {
+                              "idShort": "BatchEndpoint",
+                              "semanticId": {
+                                  "type": "ExternalReference",
+                                  "keys": [
+                                      {
+                                          "type": "GlobalReference",
+                                          "value": "https://bi0space.com/aas/smt/Process/CreateBatch/BatchEndpoint"
+                                      }
+                                  ]
+                              },
+                              "valueType": "xs:string",
+                              "modelType": "Property"
+                          }
+                      }
+                  ],
+                  "modelType": "Operation"
               }
           ],
           "modelType": "Submodel"
