@@ -5,7 +5,7 @@ info:
 
 http:
   method: POST
-  url: https://localhost/api/v3.0/submodels
+  url: "{{DT_REPOSITORY}}/submodels"
   body:
     type: json
     data: |-

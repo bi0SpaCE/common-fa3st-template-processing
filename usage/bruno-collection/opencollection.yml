@@ -13,6 +13,11 @@ config:
         username: ""
         password: ""
       bypassProxy: ""
+
+request:
+  variables:
+    - name: DT_REPOSITORY
+      value: https://localhost/api/v3.1
 bundled: false
 extensions:
   bruno:

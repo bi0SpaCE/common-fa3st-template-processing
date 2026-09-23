@@ -5,7 +5,7 @@ info:
 
 http:
   method: PATCH
-  url: https://localhost/api/v3.0/submodels/aHR0cHM6Ly9iaTBzcGFjZS5jb20vYWFzL3N1Ym1vZGVscy9wcm9jZXNzLzA4N2U0ZGQ4LTkzNGYtNDRjZi1iMWE0LWE3ZTFiN2I2MTliMg==/submodel-elements/OvenTemperatureSetpoint/$value
+  url: "{{DT_REPOSITORY}}/submodels/aHR0cHM6Ly9iaTBzcGFjZS5jb20vYWFzL3N1Ym1vZGVscy9wcm9jZXNzLzA4N2U0ZGQ4LTkzNGYtNDRjZi1iMWE0LWE3ZTFiN2I2MTliMg/submodel-elements/OvenTemperatureSetpoint/$value"
   body:
     type: json
     data: |-
@@ -15,7 +15,7 @@ http:
   auth: inherit
 
 settings:
-  encodeUrl: true
+  encodeUrl: false
   timeout: 0
   followRedirects: true
   maxRedirects: 5

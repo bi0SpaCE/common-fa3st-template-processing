@@ -5,7 +5,7 @@ info:
 
 http:
   method: DELETE
-  url: https://localhost/api/v3.0/reset
+  url: "{{DT_REPOSITORY}}/reset"
   auth: inherit
 
 settings:

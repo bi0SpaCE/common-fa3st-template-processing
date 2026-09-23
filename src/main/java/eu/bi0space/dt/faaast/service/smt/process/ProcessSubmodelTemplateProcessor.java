@@ -99,6 +99,7 @@ import org.slf4j.LoggerFactory;
 public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcessor<ProcessSubmodelTemplateProcessorConfig> {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SubmodelTemplateProcessor.class);
+    private static final String REGEX_SUBMODEL_ENDPOINT = String.format("^%s-[0-9]+\\.[0-9]+$", Interface.SUBMODEL.getName());
 
     private CoreConfig coreConfig;
     private ProcessSubmodelTemplateProcessorConfig config;
@@ -334,7 +335,6 @@ public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcess
         }
     }
 
-    private static final String REGEX_SUBMODEL_ENDPOINT = String.format("^%s-[0-9]+\\.[0-9]+$", Interface.SUBMODEL.getName());
 
     private String getSubmodelEndpoint(String submodelId) {
         return serviceContext.getEndpoints().stream()

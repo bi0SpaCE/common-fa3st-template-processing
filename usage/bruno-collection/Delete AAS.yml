@@ -1,11 +1,11 @@
 info:
   name: Delete AAS
   type: http
-  seq: 8
+  seq: 9
 
 http:
   method: DELETE
-  url: https://localhost/api/v3.0/shells/aHR0cHM6Ly9iaTBzcGFjZS5jb20vYWFzL3NoZWxscy9wcm9jZXNzL2M1MDExZDczLWFmMDAtNDAxZi1iMzZkLWM0YjNlMmM4YTFkMw
+  url: "{{DT_REPOSITORY}}/shells/aHR0cHM6Ly9iaTBzcGFjZS5jb20vYWFzL3NoZWxscy9wcm9jZXNzL2M1MDExZDczLWFmMDAtNDAxZi1iMzZkLWM0YjNlMmM4YTFkMw"
   auth: inherit
 
 settings:

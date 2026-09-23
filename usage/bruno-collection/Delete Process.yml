@@ -1,11 +1,11 @@
 info:
   name: Delete Process
   type: http
-  seq: 9
+  seq: 8
 
 http:
   method: DELETE
-  url: https://localhost/api/v3.0/submodels/aHR0cHM6Ly9iaTBzcGFjZS5jb20vYWFzL3Byb2Nlc3MvMDg3ZTRkZDgtOTM0Zi00NGNmLWIxYTQtYTdlMWI3YjYxOWIy
+  url: "{{DT_REPOSITORY}}/submodels/aHR0cHM6Ly9iaTBzcGFjZS5jb20vYWFzL3N1Ym1vZGVscy9wcm9jZXNzLzA4N2U0ZGQ4LTkzNGYtNDRjZi1iMWE0LWE3ZTFiN2I2MTliMg"
   auth: inherit
 
 settings:

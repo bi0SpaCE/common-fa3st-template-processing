@@ -5,7 +5,7 @@ info:
 
 http:
   method: POST
-  url: https://localhost/api/v3.0/shells
+  url: "{{DT_REPOSITORY}}/shells"
   body:
     type: json
     data: |-
