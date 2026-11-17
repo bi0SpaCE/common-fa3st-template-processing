@@ -1,4 +1,4 @@
-package eu.bi0space.dt.faaast.service.smt.process.fixture.service;
+package eu.bi0space.dt.faaast.service.smt.process.fixture.server.http;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;

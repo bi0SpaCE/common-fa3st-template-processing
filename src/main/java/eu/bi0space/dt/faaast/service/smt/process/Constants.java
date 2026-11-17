@@ -32,7 +32,7 @@ public class Constants {
 
 
     private static Reference smtProcessDT(String path) {
-        return build("/smt/ProcessDT/" + path);
+        return build("/smt/ProcessDT" + path);
     }
 
 

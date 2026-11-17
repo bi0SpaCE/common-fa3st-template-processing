@@ -469,7 +469,7 @@ public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcess
                 .toList();
         if (batchSubmodels.size() != 1) {
             throw new TemplateException(String.format("batch DT template must contain exactly one submodel with semanticId '%s' (actual: %d)",
-                    ReferenceHelper.asString(BATCH_END_SEMANTIC_ID),
+                    ReferenceHelper.asString(SMT_BATCH_SEMANTIC_ID),
                     batchSubmodels.size()));
         }
         Submodel batchSubmodel = batchSubmodels.getFirst();
@@ -483,16 +483,6 @@ public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcess
         EnvironmentHelper.resolve(ReferenceBuilder.forSubmodel(batchSubmodel.getId(), BATCH_OUTPUT_UNIT_ID_SHORT), batchSubmodel, Property.class)
                 .setValue(outputUnit);
         return instantiateTemplate(processSubmodel, null, template, start, end);
-    }
-
-    private Map<Property, Map<String, String>> getUserProvidedPropertyValues(Map<Property, List<String>> properties) {
-        // TODO: implement
-        // steps
-        // 1. fail operation with certain output/result parameters - is this even possible with FA³ST?
-        // !!!!!!!!! not possible to return error and payload at same time !!!!!!
-        // 2. store information about request in Map with key handleId
-        // 3. [before] register handler for operation ProvideUserProperties
-        return Map.of();
     }
 
     private Environment instantiateTemplate(Submodel processSubmodel,
@@ -567,6 +557,16 @@ public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcess
                     }
                 }));
         return template;
+    }
+
+    private Map<Property, Map<String, String>> getUserProvidedPropertyValues(Map<Property, List<String>> properties) {
+        // TODO: implement
+        // steps
+        // 1. fail operation with certain output/result parameters - is this even possible with FA³ST?
+        // !!!!!!!!! not possible to return error and payload at same time !!!!!!
+        // 2. store information about request in Map with key handleId
+        // 3. [before] register handler for operation ProvideUserProperties
+        return Map.of();
     }
 
     private static void resolveIdPlaceholder(Environment environment) {

@@ -1,7 +1,8 @@
-package eu.bi0space.dt.faaast.service.smt.process.fixture.service;
+package eu.bi0space.dt.faaast.service.smt.process.fixture.server.http.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import eu.bi0space.dt.faaast.service.smt.process.fixture.server.http.HttpServerFixture;
 
 import java.time.Instant;
 import java.util.Map;

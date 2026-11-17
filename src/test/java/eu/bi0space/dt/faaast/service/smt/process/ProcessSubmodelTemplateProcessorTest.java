@@ -15,9 +15,12 @@
 package eu.bi0space.dt.faaast.service.smt.process;
 
 import de.fraunhofer.iosb.ilt.faaast.service.Service;
+import de.fraunhofer.iosb.ilt.faaast.service.ServiceContext;
 import de.fraunhofer.iosb.ilt.faaast.service.config.CoreConfig;
 import de.fraunhofer.iosb.ilt.faaast.service.config.ServiceConfig;
+import de.fraunhofer.iosb.ilt.faaast.service.dataformat.SerializationException;
 import de.fraunhofer.iosb.ilt.faaast.service.endpoint.http.HttpEndpointConfig;
+import de.fraunhofer.iosb.ilt.faaast.service.exception.ConfigurationInitializationException;
 import de.fraunhofer.iosb.ilt.faaast.service.filestorage.memory.FileStorageInMemoryConfig;
 import de.fraunhofer.iosb.ilt.faaast.service.messagebus.internal.MessageBusInternalConfig;
 import de.fraunhofer.iosb.ilt.faaast.service.persistence.memory.PersistenceInMemoryConfig;
@@ -27,7 +30,10 @@ import eu.bi0space.dt.faaast.service.smt.process.config.DigitalTaggingConfig;
 import eu.bi0space.dt.faaast.service.smt.process.config.MFTConfig;
 import eu.bi0space.dt.faaast.service.smt.process.config.ProcessSubmodelTemplateProcessorConfig;
 import eu.bi0space.dt.faaast.service.smt.process.config.SCESConfig;
-import eu.bi0space.dt.faaast.service.smt.process.fixture.service.DCOFHttpServerFixture;
+import eu.bi0space.dt.faaast.service.smt.process.fixture.aas.BatchDT;
+import eu.bi0space.dt.faaast.service.smt.process.fixture.aas.ProcessDT;
+import eu.bi0space.dt.faaast.service.smt.process.fixture.server.http.service.DCOFHttpServerFixture;
+import org.eclipse.digitaltwin.aas4j.v3.model.Submodel;
 import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
@@ -42,12 +48,40 @@ import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.mock;
 
 
 public class ProcessSubmodelTemplateProcessorTest {
 
     @Rule
-    public final DCOFHttpServerFixture dcof = new DCOFHttpServerFixture();
+    public final DCOFHttpServerFixture dcofHttp = new DCOFHttpServerFixture();
+
+    @Test
+    public void testTemplatingMechanismFull() throws SerializationException, ConfigurationInitializationException {
+        byte[] batchDT = BatchDT.batchDTTemplate();
+        Submodel processDT = ProcessDT.processDT(batchDT, new byte[0]);
+
+        var processor = new ProcessSubmodelTemplateProcessor();
+        processor.init(
+                // TODO this may bite in the future
+                CoreConfig.DEFAULT,
+                ProcessSubmodelTemplateProcessorConfig.builder()
+                .dataCollectionConfig(DCOFConfig.builder().restEndpoint(dcofHttp.uri("/").toString()).mqttEndpoint("tcp://localhost:1883").build())
+                .digitalTaggingConfig(DigitalTaggingConfig.builder().endpoint("http://localhost:5003").build())
+                .materialFlowConfig(MFTConfig.builder().endpoint("http://localhost:5001").build())
+                .scesConfig(SCESConfig.builder().endpoint("http://localhost:5004").build())
+                .build(),
+                // TODO this will definitely bite in the future.
+                // TODO will have to set up a mock that can listen to getPersistence().save(...). There, the template is stored.
+                mock(ServiceContext.class));
+
+        assertTrue(processor.accept(processDT));
+
+        processor.add(processDT);
+
+        // TODO do some testing
+    }
 
     @Test
     public void testFixture() throws Exception {
@@ -60,11 +94,11 @@ public class ProcessSubmodelTemplateProcessorTest {
 
         Map<Instant, Double> result = Map.of(now, expectedValue);
 
-        dcof.doReturnSensorData(sensorId, start, end, result);
+        dcofHttp.doReturnSensorData(sensorId, start, end, result);
 
         try (HttpClient client = HttpClient.newHttpClient()) {
             HttpResponse<String> response = client.send(
-                    HttpRequest.newBuilder(dcof.uri(String.format("/measurements?sensor=%s&start=%s&end=%s",
+                    HttpRequest.newBuilder(dcofHttp.uri(String.format("/measurements?sensor=%s&start=%s&end=%s",
                                     EncodingHelper.urlEncode(sensorId), start, end)))
                             .GET()
                             .build(),
@@ -74,7 +108,7 @@ public class ProcessSubmodelTemplateProcessorTest {
             assertEquals(String.format("{\"%s\":%s}", nowString, expectedValue), response.body());
 
             response = client.send(
-                    HttpRequest.newBuilder(dcof.uri("/health"))
+                    HttpRequest.newBuilder(dcofHttp.uri("/health"))
                             .GET()
                             .build(),
                     HttpResponse.BodyHandlers.ofString());
