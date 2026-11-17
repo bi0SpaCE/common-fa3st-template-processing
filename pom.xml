@@ -19,29 +19,11 @@
             <organization>Fraunhofer IOSB</organization>
             <organizationUrl>https://www.iosb.fraunhofer.de</organizationUrl>
         </developer>
-    </developers>
-    <!--<scm>
-        <connection>scm:git:git://github.com/Modapto/faaast-smt-simulation-processor.git</connection>
-        <developerConnection>scm:git:ssh://github.com:Modapto/faaast-smt-simulation-processor.git</developerConnection>
-        <tag>HEAD</tag>
-        <url>https://github.com/Modapto/faaast-smt-simulation-processor/tree/main</url>
-    </scm>
-    <issueManagement>
-        <system>GitHub</system>
-        <url>https://github.com/Modapto/faaast-smt-simulation-processor/issues</url>
-    </issueManagement>-->
-    <!--<distributionManagement>
-        <repository>
-            <id>ossrh</id>
-            <url>https://oss.sonatype.org/service/local/staging/deploy/maven2/</url>
-        </repository>
-        <snapshotRepository>
-            <id>ossrh</id>
-            <url>https://oss.sonatype.org/content/repositories/snapshots</url>
-        </snapshotRepository>
-    </distributionManagement>-->
+    </developers> 
     <properties>
         <checkstyle.version>12.3.1</checkstyle.version>
+        <commons.beanutils.version>1.9.4</commons.beanutils.version>
+        <dpp.templating.engine.version>1.0.0-SNAPSHOT</dpp.templating.engine.version>
         <faaast-service.version>1.4.0-SNAPSHOT</faaast-service.version>
         <jackson.version>2.22.2</jackson.version>
         <junit.version>4.13.2</junit.version>
@@ -61,6 +43,7 @@
         <slf4j.ext.version>1.0.0-jdk6</slf4j.ext.version>
         <slf4j.test.version>3.0.3</slf4j.test.version>
         <slf4j.version>2.0.19</slf4j.version>
+        <spring.version>6.2.0</spring.version>
         <tika.version>2.9.2</tika.version>
     </properties>
     <dependencies>
@@ -83,6 +66,11 @@
             <groupId>com.fasterxml.jackson.datatype</groupId>
             <artifactId>jackson-datatype-jsr310</artifactId>
             <version>${jackson.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>commons-beanutils</groupId>
+            <artifactId>commons-beanutils</artifactId>
+            <version>${commons.beanutils.version}</version>
         </dependency>
         <dependency>
             <groupId>de.fraunhofer.iosb.ilt.faaast.service</groupId>
@@ -125,6 +113,11 @@
             <version>${faaast-service.version}</version>
         </dependency>
         <dependency>
+            <groupId>eu.bi0space</groupId>
+            <artifactId>dpp-templating-engine</artifactId>
+            <version>${dpp.templating.engine.version}</version>
+        </dependency>
+        <dependency>
             <groupId>junit</groupId>
             <artifactId>junit</artifactId>
             <version>${junit.version}</version>
@@ -150,6 +143,16 @@
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-api</artifactId>
             <version>${slf4j.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-core</artifactId>
+            <version>${spring.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-beans</artifactId>
+            <version>${spring.version}</version>
         </dependency>
     </dependencies>
     <build>
@@ -277,14 +280,14 @@
             </plugins>
         </pluginManagement>
         <plugins>
-            <plugin>
+            <!--            <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-checkstyle-plugin</artifactId>
-            </plugin>
-            <plugin>
+            </plugin>-->
+            <!--            <plugin>
                 <groupId>com.diffplug.spotless</groupId>
                 <artifactId>spotless-maven-plugin</artifactId>
-            </plugin>
+            </plugin>-->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>

@@ -5,16 +5,13 @@ info:
 
 http:
   method: GET
-  url: http://localhost:5002/measurements?sensor=123&start=2026-04-24T16:30:00Z&end=2026-04-24T17:00:00+01:00
+  url: http://localhost:5002/api/v1/sensors/6c55c2da4ba5474b97f8323c1e03d9f5/measurements?start=2026-08-14T00:00:00Z&end=2026-08-14T00:05:00Z
   params:
-    - name: sensor
-      value: "123"
-      type: query
     - name: start
-      value: 2026-04-24T16:30:00Z
+      value: 2026-08-14T00:00:00Z
       type: query
     - name: end
-      value: 2026-04-24T17:00:00+01:00
+      value: 2026-08-14T00:05:00Z
       type: query
   auth: inherit
 
@@ -23,3 +20,4 @@ settings:
   timeout: 0
   followRedirects: true
   maxRedirects: 5
+  forwardAuthorizationHeader: true

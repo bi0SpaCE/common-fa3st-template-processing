@@ -9,7 +9,7 @@ app = Flask(__name__)
 batches = {
     "123": {
         'id': "123",
-        'batchNo': "pizza-batch-1",
+        'batchNo': "batch-1",
         'materials': [
             {
                 'id': 'mat1',

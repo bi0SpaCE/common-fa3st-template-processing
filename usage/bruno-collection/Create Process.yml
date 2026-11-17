@@ -10,17 +10,17 @@ http:
     type: json
     data: |-
       {
-          "idShort": "PizzaProcess",
+          "idShort": "FilmProcess",
           "displayName": [
               {
                   "language": "en",
-                  "text": "Pizza Process"
+                  "text": "Film Process"
               }
           ],
           "description": [
               {
                   "language": "en",
-                  "text": "The process of making pizza."
+                  "text": "The process of making seaweed-based biodegradable film for packaing"
               }
           ],
           "id": "https://bi0space.com/aas/submodels/process/087e4dd8-934f-44cf-b1a4-a7e1b7b619b2",
@@ -36,17 +36,17 @@ http:
           },
           "submodelElements": [
               {
-                  "idShort": "OvenTemperature",
+                  "idShort": "TemperatureZone1",
                   "displayName": [
                       {
                           "language": "en",
-                          "text": "Oven Temperature"
+                          "text": "Temperature zone 1"
                       }
                   ],
                   "description": [
                       {
                           "language": "en",
-                          "text": "Current temperature of the oven"
+                          "text": "Temperature in zone 1 of the extruder in degree Celcius"
                       }
                   ],
                   "semanticId": {
@@ -72,24 +72,24 @@ http:
                           "kind": "ValueQualifier",
                           "type": "SensorID",
                           "valueType": "xs:string",
-                          "value": "34805d71-48ae-47d3-b3a0-c7a5a6b605cc"
+                          "value": "6c55c2da4ba5474b97f8323c1e03d9f5#temperature_zone_1"
                       }
                   ],
                   "valueType": "xs:double",
                   "modelType": "Property"
               },
               {
-                  "idShort": "OvenPowerConsumption",
+                  "idShort": "TemperatureZone2",
                   "displayName": [
                       {
                           "language": "en",
-                          "text": "Oven Power Consumption"
+                          "text": "Temperature zone 2"
                       }
                   ],
                   "description": [
                       {
                           "language": "en",
-                          "text": "The electrical power consumption of the oven in Watt."
+                          "text": "Temperature in zone 2 of the extruder in degree Celcius"
                       }
                   ],
                   "semanticId": {
@@ -115,24 +115,24 @@ http:
                           "kind": "ValueQualifier",
                           "type": "SensorID",
                           "valueType": "xs:string",
-                          "value": "f887ee48-e744-47b9-b78b-5ee41743e108"
+                          "value": "6c55c2da4ba5474b97f8323c1e03d9f5#temperature_zone_2"
                       }
                   ],
                   "valueType": "xs:double",
                   "modelType": "Property"
               },
               {
-                  "idShort": "OvenTemperatureSetpoint",
+                  "idShort": "TemperatureZone3",
                   "displayName": [
                       {
                           "language": "en",
-                          "text": "Oven Temperature Stepoint"
+                          "text": "Temperature zone 3"
                       }
                   ],
                   "description": [
                       {
                           "language": "en",
-                          "text": "The setpoint for the oven temperature."
+                          "text": "Temperature in zone 3 of the extruder in degree Celcius"
                       }
                   ],
                   "semanticId": {
@@ -144,37 +144,326 @@ http:
                           }
                       ]
                   },
+                  "qualifiers": [
+                      {
+                          "semanticId": {
+                              "type": "ExternalReference",
+                              "keys": [
+                                  {
+                                      "type": "GlobalReference",
+                                      "value": "https://bi0space.com/aas/smt/qualifier/PropertySource"
+                                  }
+                              ]
+                          },
+                          "kind": "ValueQualifier",
+                          "type": "SensorID",
+                          "valueType": "xs:string",
+                          "value": "6c55c2da4ba5474b97f8323c1e03d9f5#temperature_zone_3"
+                      }
+                  ],
                   "valueType": "xs:double",
                   "modelType": "Property"
               },
               {
-                  "idShort": "BatchTemplate",
+                  "idShort": "CoolingWaterFlow",
+                  "displayName": [
+                      {
+                          "language": "en",
+                          "text": "Cooling water flow"
+                      }
+                  ],
+                  "description": [
+                      {
+                          "language": "en",
+                          "text": "Flow of the cooling water in L/min"
+                      }
+                  ],
                   "semanticId": {
                       "type": "ExternalReference",
                       "keys": [
                           {
                               "type": "GlobalReference",
-                              "value": "https://bi0space.com/aas/smt/Process/BatchTemplate"
+                              "value": "https://bi0space.com/aas/smt/Process/Property"
                           }
                       ]
                   },
-                  "value": "UEsDBBQAAAAAAM9GulwAAAAAAAAAAAAAAAAFAAAAYWFzeC9QSwMEFAAAAAAAz0a6XAAAAAAAAAAAAAAAABcAAABhYXN4L2Fhc2Vudi13aXRoLW5vLWlkL1BLAwQKAAAAAADIao1cStYCvRMAAAATAAAAEAAAAGFhc3gvYWFzeC1vcmlnaW5JbnRlbnRpb25hbGx5IGVtcHR5UEsDBBQAAAAAAM9GulwAAAAAAAAAAAAAAAALAAAAYWFzeC9fcmVscy9QSwMEFAAAAAgAyGqNXI3TVX3HAAAAKAEAABsAAABhYXN4L19yZWxzL2Fhc3gtb3JpZ2luLnJlbHNlj01OAzEMha8SeZ+fok4paDJds616ATNxJ1FnkigOpZyNBUfiCgQhIUZsLPn5vU9+n+8f/eG2zOJKhUOKFjbKgKA4JhfiZOGlnuUeDkN/pBlrc7APmUWLRLbga82PWvPoaUFWKVNsl3MqC9a2lklnHC84kb4zZqfLXwasmeL0lumXiG4JUbKneVYhaUS+rdPfkuRMI4gTlomqhR9XGxSv8jVUL2OSwf1XVFNU+xPEk7Nw3Jnu+b7bODTbh223b/X10OtV3+ELUEsDBBQAAAAIAMhqjVyq5rDz1AAAAFQBAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbG1QO27DMAy9iqC1sOl0KIrCdoYka9uhFyBk2hYiS4LEBM7ZMvRIvUJpp12CLATI9wV/rt/1dp6cOlPKNvhGb8pKK/ImdNYPjT5xX7zqbVt/XSJlJVSfGz0yxzeAbEaaMJchkhekD2lCljUNENEccSB4rqoXMMEzeS548dBtvaceT47VYZbzLVbkWu1uvCWq0Uwzw3qGh4pELt9JMEZnDbLgcPbdXa/ir1MpypWTRxvz03/Eh7wg2Y7UJyZ+x0n8ADHP6yhCsoP1jypGhwsgDrD+qP0FUEsDBBQAAAAAAM9GulwAAAAAAAAAAAAAAAAGAAAAX3JlbHMvUEsDBBQAAAAIAMhqjVzemQoFsQAAAAsBAAALAAAAX3JlbHMvLnJlbHNVj0sKgzAURbcS3lzjp0gpRsediht4xGcM1SQkabFr66BL6hYqLZQ6vL8D9/V41u26zOxGPmhrBORpBoyMtIM2SsA1jskR2qbuaMa4NcKkXWDbxAQBU4zuxHmQEy0YUuvIbMlo/YJxk15xh/KCiniRZRX3/wzYM1l/d/Qj4rBok4SJ5jnVliOGdb/+WIn1WmkDrEevKAr4FnfReRDQVaXMZF5UcsiLQznmwHhT892l5g1QSwMEFAAAAAgAMEe6XJ0FsG7tAwAABSgAADAAAABhYXN4L2Fhc2Vudi13aXRoLW5vLWlkL2Fhc2Vudi13aXRoLW5vLWlkLmFhcy54bWztWs1y0zAQvjPDO2g6PcCBip9bRmQGSobpoT+QwHBV7E2iqS25ktym7fTJOPBIvAKyHP/FVprQpknAR+3K1n67+63Xkn7//EWAXzIpeAhco2kYcPV+b6J1pDoYUz9k/JWaQBAcMIEpVfgdfrPXff4MIaLiYSh8CJQdlgSzsZEwvz8RUnc/Uu1NCM6GJX03W2rIXquIenDgidAuZFdVeJg8ivdvmX+XvKB49pxxv3vElabcA4LtMFcqCCnXzDsqZEaqryPo9qYaJKfBVxiBBPuslZfmncN1BqqQVATZyz4HYrjoVXbmJQ1iWAA01HjmoHRmZWVcXdqOC+MIbkCaB6IXQBLVMhYSSRGB1FU4eaCO6XQAoZlAdSyhHjE72WcqCuj1CQ1rUAPKx30tGR8n2kHdGbM5MR1DFzjB+aA2TcPU2oMqBlnp3KL4nlUJdllMfFCeZJFmgruhDMyajwKFhXGIdAEH6QmgiN3cUHRFFZoA1eAjLQ7uxdloksHpgNPMh1U40cyLTFoTrsKPlTiCz2b520SW1AkNXK2SJhU5XEIuYhqwEQM5D7XQ1Bd1+ndVH7v9nGkaFav6e1mf55Bzv/dFLJMXN3s/da0jI+pRSMULnJdW+e/JWl8yU+ZqfdUBhyKMYsMiB/IUs2XOVHWU5dIMSzPDU5jHH3682L+NqJ50Ti+BlyrS3ctmV5DCdXN558iv5S0juKGG31PXD0/fwsXmy7kxA/UuYmZgme/SLlfzBAnkSNBISGQi4MeeWcGUdabSut5W8raSt5V8iyr5/q0Ceck86PQPe/2OrYt3aynhvoiHATxeCbftz4nYfBG3hqCTJbrULa7fA9N58zgcgkRiZPtw+6PZ1mt3vc4TcE2N91oboL6mUm+eOzMzdps3ZstF6pY2S/6wzkL+FKTxzf7BgIWP+NHpcX/zpLFG7DZlgPstYZYkjA33btLlNNamZ/3G2RZ8alJbUGrMbrMnNhgy+qR/2WabVFh8bcPmJlI5G3exZ0vt/xCKmG8PnzJzdptR1KJoObXyx6mak0/ylVp5H2HEgrnsyrgzoOPNE8kasdv00XSMqFLCY/bE7orpSbuHsAx9bOzXxBpPcG324m2ECS6PyoSZIweR2VnZ7LC8mTifzs4cxPl3TlYtxnVWtK120IOhzz9O8ILUIknVpvVz+vy8TiZ3Af6HrCshXVPupT8K36lk1HxIa6f6eSSyGXULXGfdzf1rU/Ew/7SRYK42drlrBH9zlWDxdYJM61SuGvYHhB9XvOS+XbDohkGuc5y5LbppUJi9/JmSowHLVM2HSovzzeid6Vp6NpcaTM2XvQqFFRTDZALBpUt/3T9QSwECPwAUAAAAAADPRrpcAAAAAAAAAAAAAAAABQAkAAAAAAAAABAAAAAAAAAAYWFzeC8KACAAAAAAAAEAGADzHjp/3OzcAQAAAAAAAAAAAAAAAAAAAABQSwECPwAUAAAAAADPRrpcAAAAAAAAAAAAAAAAFwAkAAAAAAAAABAAAAAjAAAAYWFzeC9hYXNlbnYtd2l0aC1uby1pZC8KACAAAAAAAAEAGADzHjp/3OzcAQAAAAAAAAAAAAAAAAAAAABQSwECPwAKAAAAAADIao1cStYCvRMAAAATAAAAEAAkAAAAAAAAAIAAAABYAAAAYWFzeC9hYXN4LW9yaWdpbgoAIAAAAAAAAQAYAABkZcg3y9wBAAAAAAAAAAAAAAAAAAAAAFBLAQI/ABQAAAAAAM9GulwAAAAAAAAAAAAAAAALACQAAAAAAAAAEAAAAJkAAABhYXN4L19yZWxzLwoAIAAAAAAAAQAYAIDnOX/c7NwBAAAAAAAAAAAAAAAAAAAAAFBLAQI/ABQAAAAIAMhqjVyN01V9xwAAACgBAAAbACQAAAAAAAAAgAAAAMIAAABhYXN4L19yZWxzL2Fhc3gtb3JpZ2luLnJlbHMKACAAAAAAAAEAGAAAZGXIN8vcAQAAAAAAAAAAAAAAAAAAAABQSwECPwAUAAAACADIao1cquaw89QAAABUAQAAEwAkAAAAAAAAAIAAAADCAQAAW0NvbnRlbnRfVHlwZXNdLnhtbAoAIAAAAAAAAQAYAABkZcg3y9wBAAAAAAAAAAAAAAAAAAAAAFBLAQI/ABQAAAAAAM9GulwAAAAAAAAAAAAAAAAGACQAAAAAAAAAEAAAAMcCAABfcmVscy8KACAAAAAAAAEAGACOvDl/3OzcAQAAAAAAAAAAAAAAAAAAAABQSwECPwAUAAAACADIao1c3pkKBbEAAAALAQAACwAkAAAAAAAAAIAAAADrAgAAX3JlbHMvLnJlbHMKACAAAAAAAAEAGAAAZGXIN8vcAQAAAAAAAAAAAAAAAAAAAABQSwECFAAUAAAACAAwR7pcnQWwbu0DAAAFKAAAMAAAAAAAAAAAAAAAAADFAwAAYWFzeC9hYXNlbnYtd2l0aC1uby1pZC9hYXNlbnYtd2l0aC1uby1pZC5hYXMueG1sUEsFBgAAAAAJAAkAZAMAAAAIAAAAAA==",
-                  "contentType": "application/asset-administration-shell-package+xml",
-                  "modelType": "Blob"
+                  "qualifiers": [
+                      {
+                          "semanticId": {
+                              "type": "ExternalReference",
+                              "keys": [
+                                  {
+                                      "type": "GlobalReference",
+                                      "value": "https://bi0space.com/aas/smt/qualifier/PropertySource"
+                                  }
+                              ]
+                          },
+                          "kind": "ValueQualifier",
+                          "type": "SensorID",
+                          "valueType": "xs:string",
+                          "value": "9345d5aa9ee54e4c9ad1a1c7a5d080df#volumeflow"
+                      }
+                  ],
+                  "valueType": "xs:double",
+                  "modelType": "Property"
               },
               {
-                  "idShort": "DPPTemplate",
+                  "idShort": "CoolingWaterTemperature",
+                  "displayName": [
+                      {
+                          "language": "en",
+                          "text": "Cooling water temperature"
+                      }
+                  ],
+                  "description": [
+                      {
+                          "language": "en",
+                          "text": "Temperature of the cooling water in degree Celcius"
+                      }
+                  ],
                   "semanticId": {
                       "type": "ExternalReference",
                       "keys": [
                           {
                               "type": "GlobalReference",
-                              "value": "https://bi0space.com/aas/smt/Process/DPPTemplate"
+                              "value": "https://bi0space.com/aas/smt/Process/Property"
                           }
                       ]
                   },
-                  "contentType": "",
-                  "modelType": "Blob"
+                  "qualifiers": [
+                      {
+                          "semanticId": {
+                              "type": "ExternalReference",
+                              "keys": [
+                                  {
+                                      "type": "GlobalReference",
+                                      "value": "https://bi0space.com/aas/smt/qualifier/PropertySource"
+                                  }
+                              ]
+                          },
+                          "kind": "ValueQualifier",
+                          "type": "SensorID",
+                          "valueType": "xs:string",
+                          "value": "9345d5aa9ee54e4c9ad1a1c7a5d080df#temperature"
+                      }
+                  ],
+                  "valueType": "xs:double",
+                  "modelType": "Property"
+              },
+              {
+                  "idShort": "Power",
+                  "displayName": [
+                      {
+                          "language": "en",
+                          "text": "Power"
+                      }
+                  ],
+                  "description": [
+                      {
+                          "language": "en",
+                          "text": "Current power consumption in W"
+                      }
+                  ],
+                  "semanticId": {
+                      "type": "ExternalReference",
+                      "keys": [
+                          {
+                              "type": "GlobalReference",
+                              "value": "https://bi0space.com/aas/smt/Process/Property"
+                          }
+                      ]
+                  },
+                  "qualifiers": [
+                      {
+                          "semanticId": {
+                              "type": "ExternalReference",
+                              "keys": [
+                                  {
+                                      "type": "GlobalReference",
+                                      "value": "https://bi0space.com/aas/smt/qualifier/PropertySource"
+                                  }
+                              ]
+                          },
+                          "kind": "ValueQualifier",
+                          "type": "SensorID",
+                          "valueType": "xs:string",
+                          "value": "ccbb574132504312b18febdc9a6455d4#total_act_power"
+                      }
+                  ],
+                  "valueType": "xs:double",
+                  "modelType": "Property"
+              },
+              {
+                  "idShort": "MeltTemperature",
+                  "displayName": [
+                      {
+                          "language": "en",
+                          "text": "Melt temperature"
+                      }
+                  ],
+                  "description": [
+                      {
+                          "language": "en",
+                          "text": "Melting temperature of the extruder"
+                      }
+                  ],
+                  "semanticId": {
+                      "type": "ExternalReference",
+                      "keys": [
+                          {
+                              "type": "GlobalReference",
+                              "value": "https://bi0space.com/aas/smt/Process/Property"
+                          }
+                      ]
+                  },
+                  "qualifiers": [
+                      {
+                          "semanticId": {
+                              "type": "ExternalReference",
+                              "keys": [
+                                  {
+                                      "type": "GlobalReference",
+                                      "value": "https://bi0space.com/aas/smt/qualifier/PropertySource"
+                                  }
+                              ]
+                          },
+                          "kind": "ValueQualifier",
+                          "type": "SensorID",
+                          "valueType": "xs:string",
+                          "value": "6c55c2da4ba5474b97f8323c1e03d9f5#melt_temperature"
+                      }
+                  ],
+                  "valueType": "xs:double",
+                  "modelType": "Property"
+              },
+              {
+                  "idShort": "MeltPressure",
+                  "displayName": [
+                      {
+                          "language": "en",
+                          "text": "Melt pressure"
+                      }
+                  ],
+                  "description": [
+                      {
+                          "language": "en",
+                          "text": "Melting pressure of the extruder"
+                      }
+                  ],
+                  "semanticId": {
+                      "type": "ExternalReference",
+                      "keys": [
+                          {
+                              "type": "GlobalReference",
+                              "value": "https://bi0space.com/aas/smt/Process/Property"
+                          }
+                      ]
+                  },
+                  "qualifiers": [
+                      {
+                          "semanticId": {
+                              "type": "ExternalReference",
+                              "keys": [
+                                  {
+                                      "type": "GlobalReference",
+                                      "value": "https://bi0space.com/aas/smt/qualifier/PropertySource"
+                                  }
+                              ]
+                          },
+                          "kind": "ValueQualifier",
+                          "type": "SensorID",
+                          "valueType": "xs:string",
+                          "value": "6c55c2da4ba5474b97f8323c1e03d9f5#melt_pressure"
+                      }
+                  ],
+                  "valueType": "xs:double",
+                  "modelType": "Property"
+              },
+              {
+                  "idShort": "ScrewSpeed",
+                  "displayName": [
+                      {
+                          "language": "en",
+                          "text": "Screw speed"
+                      }
+                  ],
+                  "description": [
+                      {
+                          "language": "en",
+                          "text": "Screw speed of the extruder in RPM"
+                      }
+                  ],
+                  "semanticId": {
+                      "type": "ExternalReference",
+                      "keys": [
+                          {
+                              "type": "GlobalReference",
+                              "value": "https://bi0space.com/aas/smt/Process/Property"
+                          }
+                      ]
+                  },
+                  "qualifiers": [
+                      {
+                          "semanticId": {
+                              "type": "ExternalReference",
+                              "keys": [
+                                  {
+                                      "type": "GlobalReference",
+                                      "value": "https://bi0space.com/aas/smt/qualifier/PropertySource"
+                                  }
+                              ]
+                          },
+                          "kind": "ValueQualifier",
+                          "type": "SensorID",
+                          "valueType": "xs:string",
+                          "value": "6c55c2da4ba5474b97f8323c1e03d9f5#screw_speed"
+                      }
+                  ],
+                  "valueType": "xs:double",
+                  "modelType": "Property"
+              },
+              {
+                  "idShort": "Torque",
+                  "displayName": [
+                      {
+                          "language": "en",
+                          "text": "Torque"
+                      }
+                  ],
+                  "description": [
+                      {
+                          "language": "en",
+                          "text": "Torque of the extruder in N.m"
+                      }
+                  ],
+                  "semanticId": {
+                      "type": "ExternalReference",
+                      "keys": [
+                          {
+                              "type": "GlobalReference",
+                              "value": "https://bi0space.com/aas/smt/Process/Property"
+                          }
+                      ]
+                  },
+                  "qualifiers": [
+                      {
+                          "semanticId": {
+                              "type": "ExternalReference",
+                              "keys": [
+                                  {
+                                      "type": "GlobalReference",
+                                      "value": "https://bi0space.com/aas/smt/qualifier/PropertySource"
+                                  }
+                              ]
+                          },
+                          "kind": "ValueQualifier",
+                          "type": "SensorID",
+                          "valueType": "xs:string",
+                          "value": "6c55c2da4ba5474b97f8323c1e03d9f5#torque_nm"
+                      }
+                  ],
+                  "valueType": "xs:double",
+                  "modelType": "Property"
               },
               {
                   "idShort": "Services",
@@ -270,7 +559,31 @@ http:
                                               "kind": "ValueQualifier",
                                               "type": "Computed",
                                               "valueType": "xs:string",
-                                              "value": "INTEGRAL(${path:OvenPowerConsumption},h)"
+                                              "value": "INTEGRAL(${path:Power},h)"
+                                          }
+                                      ],
+                                      "valueType": "xs:double",
+                                      "modelType": "Property"
+                                  }
+                              },
+                              {
+                                  "value": {
+                                      "idShort": "WaterConsumption",
+                                      "qualifiers": [
+                                          {
+                                              "semanticId": {
+                                                  "type": "ExternalReference",
+                                                  "keys": [
+                                                      {
+                                                          "type": "GlobalReference",
+                                                          "value": "https://bi0space.com/aas/smt/qualifier/PropertySource"
+                                                      }
+                                                  ]
+                                              },
+                                              "kind": "ValueQualifier",
+                                              "type": "Computed",
+                                              "valueType": "xs:string",
+                                              "value": "INTEGRAL(${path:CoolingWaterFlow},m)"
                                           }
                                       ],
                                       "valueType": "xs:double",
@@ -410,6 +723,35 @@ http:
                       }
                   ],
                   "modelType": "Operation"
+              },
+              {
+                  "idShort": "BatchTemplate",
+                  "semanticId": {
+                      "type": "ExternalReference",
+                      "keys": [
+                          {
+                              "type": "GlobalReference",
+                              "value": "https://bi0space.com/aas/smt/Process/BatchTemplate"
+                          }
+                      ]
+                  },
+                  "value": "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",
+                  "contentType": "application/asset-administration-shell-package+xml",
+                  "modelType": "Blob"
+              },
+              {
+                  "idShort": "DPPTemplate",
+                  "semanticId": {
+                      "type": "ExternalReference",
+                      "keys": [
+                          {
+                              "type": "GlobalReference",
+                              "value": "https://bi0space.com/aas/smt/Process/DPPTemplate"
+                          }
+                      ]
+                  },
+                  "contentType": "",
+                  "modelType": "Blob"
               }
           ],
           "modelType": "Submodel"
@@ -421,3 +763,4 @@ settings:
   timeout: 0
   followRedirects: true
   maxRedirects: 5
+  forwardAuthorizationHeader: true

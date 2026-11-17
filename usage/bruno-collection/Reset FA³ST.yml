@@ -1,7 +1,7 @@
 info:
   name: Reset FA³ST
   type: http
-  seq: 11
+  seq: 10
 
 http:
   method: DELETE
@@ -13,3 +13,4 @@ settings:
   timeout: 0
   followRedirects: true
   maxRedirects: 5
+  forwardAuthorizationHeader: true

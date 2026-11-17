@@ -1,7 +1,7 @@
 info:
   name: Invoke Create Batch
   type: http
-  seq: 5
+  seq: 4
 
 http:
   method: POST
@@ -14,8 +14,8 @@ http:
           "BatchID": "123",
           "Start": "2026-04-24T16:30:00",
           "End": "2026-04-24T17:00:00Z",
-          "OutputAmount": "50",
-          "OutputUnit": "pc"
+          "OutputAmount": "5",
+          "OutputUnit": "m2"
         }
       }
   auth: inherit
@@ -33,3 +33,4 @@ settings:
   timeout: 0
   followRedirects: true
   maxRedirects: 5
+  forwardAuthorizationHeader: true
