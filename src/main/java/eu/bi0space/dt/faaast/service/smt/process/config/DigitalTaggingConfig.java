@@ -14,41 +14,23 @@
  */
 package eu.bi0space.dt.faaast.service.smt.process.config;
 
-import java.util.Objects;
-
-
-public class DigitalTaggingConfig {
-    private String endpoint;
-
-    public String getEndpoint() {
-        return endpoint;
+public record DigitalTaggingConfig(String endpoint) {
+    public static DigitalTaggingConfig.Builder builder() {
+        return new Builder();
     }
 
+    public static final class Builder {
+        private String endpoint;
 
-    public void setEndpoint(String endpoint) {
-        this.endpoint = endpoint;
-    }
+        private Builder() {}
 
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(endpoint);
-    }
-
-
-    @Override
-    public boolean equals(Object obj) {
-        if (this == obj) {
-            return true;
+        public Builder endpoint(String endpoint) {
+            this.endpoint = endpoint;
+            return this;
         }
-        if (obj == null) {
-            return false;
-        }
-        if (getClass() != obj.getClass()) {
-            return false;
-        }
-        final DigitalTaggingConfig other = (DigitalTaggingConfig) obj;
-        return Objects.equals(endpoint, other.endpoint);
-    }
 
+        public DigitalTaggingConfig build() {
+            return new DigitalTaggingConfig(endpoint);
+        }
+    }
 }

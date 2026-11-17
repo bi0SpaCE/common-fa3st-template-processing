@@ -147,18 +147,17 @@ public class ConnectionManager {
 
     private AssetConnectionConfig toAssetConnectionConfigMqtt(Reference reference, SensorLink sensorLink) {
         return MqttAssetConnectionConfig.builder()
-                .serverUri(config.getMqttEndpoint())
-                .username(config.getMqttUsername())
-                .password(config.getMqttPassword())
+                .serverUri(config.mqttEndpoint())
+                .username(config.mqttUsername())
+                .password(config.mqttPassword())
                 .subscriptionProvider(reference, MqttSubscriptionProviderConfig.builder()
                         .format("JSON")
                         .topic(String.format("sensors/%s/%s/%s",
-                                config.getCompany(),
+                                config.company(),
                                 sensorLink.getSensorId(),
                                 sensorLink.getProperty()))
                         .build())
                 .build();
-
     }
 
 

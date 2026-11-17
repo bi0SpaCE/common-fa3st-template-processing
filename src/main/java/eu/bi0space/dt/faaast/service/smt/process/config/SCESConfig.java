@@ -14,41 +14,25 @@
  */
 package eu.bi0space.dt.faaast.service.smt.process.config;
 
-import java.util.Objects;
 
+public record SCESConfig(String endpoint) {
 
-public class SCESConfig {
-    private String endpoint;
-
-    public String getEndpoint() {
-        return endpoint;
+    public static Builder builder() {
+        return new Builder();
     }
 
+    public static final class Builder {
+        private String endpoint;
 
-    public void setEndpoint(String endpoint) {
-        this.endpoint = endpoint;
-    }
+        private Builder() {}
 
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(endpoint);
-    }
-
-
-    @Override
-    public boolean equals(Object obj) {
-        if (this == obj) {
-            return true;
+        public Builder endpoint(String endpoint) {
+            this.endpoint = endpoint;
+            return this;
         }
-        if (obj == null) {
-            return false;
-        }
-        if (getClass() != obj.getClass()) {
-            return false;
-        }
-        final SCESConfig other = (SCESConfig) obj;
-        return Objects.equals(endpoint, other.endpoint);
-    }
 
+        public SCESConfig build() {
+            return new SCESConfig(endpoint);
+        }
+    }
 }

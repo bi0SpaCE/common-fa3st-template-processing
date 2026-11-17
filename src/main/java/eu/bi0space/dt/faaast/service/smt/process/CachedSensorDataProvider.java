@@ -116,7 +116,7 @@ public class CachedSensorDataProvider {
     private Map<Instant, Double> fetchSensorData(String sensorId) {
         HttpClient client = HttpClient.newHttpClient();
         URI uri = URI.create(String.format("%s/measurements?sensor=%s&start=%s&end=%s",
-                config.getRestEndpoint(),
+                config.restEndpoint(),
                 EncodingHelper.urlEncode(sensorId),
                 EncodingHelper.urlEncode(DateTimeFormatter.ISO_INSTANT.format(start)),
                 EncodingHelper.urlEncode(DateTimeFormatter.ISO_INSTANT.format(end))));

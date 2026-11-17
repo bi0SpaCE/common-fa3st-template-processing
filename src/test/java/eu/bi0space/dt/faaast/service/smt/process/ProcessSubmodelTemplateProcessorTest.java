@@ -14,30 +14,49 @@
  */
 package eu.bi0space.dt.faaast.service.smt.process;
 
+import de.fraunhofer.iosb.ilt.faaast.service.Service;
+import de.fraunhofer.iosb.ilt.faaast.service.config.CoreConfig;
+import de.fraunhofer.iosb.ilt.faaast.service.config.ServiceConfig;
+import de.fraunhofer.iosb.ilt.faaast.service.endpoint.http.HttpEndpointConfig;
+import de.fraunhofer.iosb.ilt.faaast.service.filestorage.memory.FileStorageInMemoryConfig;
+import de.fraunhofer.iosb.ilt.faaast.service.messagebus.internal.MessageBusInternalConfig;
+import de.fraunhofer.iosb.ilt.faaast.service.persistence.memory.PersistenceInMemoryConfig;
+import eu.bi0space.dt.faaast.service.smt.process.config.DCOFConfig;
+import eu.bi0space.dt.faaast.service.smt.process.config.DigitalTaggingConfig;
+import eu.bi0space.dt.faaast.service.smt.process.config.MFTConfig;
+import eu.bi0space.dt.faaast.service.smt.process.config.ProcessSubmodelTemplateProcessorConfig;
+import eu.bi0space.dt.faaast.service.smt.process.config.SCESConfig;
+import org.junit.Ignore;
+import org.junit.Test;
+
+import java.util.concurrent.CountDownLatch;
+
+
 public class ProcessSubmodelTemplateProcessorTest {
 
-    //    @Test
-    //    public void startServiceForManualTesting() throws Exception {
-    //        Service service = new Service(
-    //                new ServiceConfig.Builder()
-    //                        .core(new CoreConfig.Builder()
-    //                                .requestHandlerThreadPoolSize(2)
-    //                                .operationTimeout(-1)
-    //                                .build())
-    //                        .persistence(new PersistenceInMemoryConfig())
-    //                        .fileStorage(new FileStorageInMemoryConfig())
-    //                        .endpoint(HttpEndpointConfig.builder()
-    //                                .hostname("https://localhost")
-    //                                .build())
-    //                        .messageBus(new MessageBusInternalConfig())
-    //                        .submodelTemplateProcessor(ProcessSubmodelTemplateProcessorConfig.builder()
-    //                                .dataCollectionAndObservationFrameworkRestEndpoint("http://localhost:5002")
-    //                                .dataCollectionAndObservationFrameworkMqttEndpoint("tcp://localhost:1883")
-    //                                .taggingEndpoint("http://localhost:5003")
-    //                                .tracingEndpoint("http://localhost:5001")
-    //                                .build())
-    //                        .build());
-    //        service.start();
-    //        new CountDownLatch(1).await();
-    //    }
+    @Ignore
+    @Test
+    public void startServiceForManualTesting() throws Exception {
+        Service service = new Service(
+                new ServiceConfig.Builder()
+                        .core(new CoreConfig.Builder()
+                                .requestHandlerThreadPoolSize(2)
+                                .operationTimeout(-1)
+                                .build())
+                        .persistence(new PersistenceInMemoryConfig())
+                        .fileStorage(new FileStorageInMemoryConfig())
+                        .endpoint(HttpEndpointConfig.builder()
+                                .hostname("https://localhost")
+                                .build())
+                        .messageBus(new MessageBusInternalConfig())
+                        .submodelTemplateProcessor(ProcessSubmodelTemplateProcessorConfig.builder()
+                                .dataCollectionConfig(DCOFConfig.builder().restEndpoint("http://localhost:5002").mqttEndpoint("tcp://localhost:1883").build())
+                                .digitalTaggingConfig(DigitalTaggingConfig.builder().endpoint("http://localhost:5003").build())
+                                .materialFlowConfig(MFTConfig.builder().endpoint("http://localhost:5001").build())
+                                .scesConfig(SCESConfig.builder().endpoint("http://localhost:5004").build())
+                                .build())
+                        .build());
+        service.start();
+        new CountDownLatch(1).await();
+    }
 }

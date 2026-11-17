@@ -152,7 +152,7 @@ public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcess
     private AssetConnectionConfig scesConnection(Reference reference) {
         try {
             return HttpAssetConnectionConfig.builder()
-                    .baseUrl(config.getScesConfig().getEndpoint())
+                    .baseUrl(config.getScesConfig().endpoint())
                     //.header(ID_PLACEHOLER, ID_PLACEHOLER)
                     .operationProvider(
                             reference,
@@ -262,7 +262,7 @@ public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcess
 
     private TracingData getMaterialFlowTracingData(String batchId) throws PersistenceException {
         try {
-            URL url = new URI(String.format("%s/batch/%s", config.getMaterialFlowConfig().getEndpoint(), batchId)).toURL();
+            URL url = new URI(String.format("%s/batch/%s", config.getMaterialFlowConfig().endpoint(), batchId)).toURL();
             HttpURLConnection connection = (HttpURLConnection) url.openConnection();
             connection.setRequestMethod("GET");
             connection.setDoOutput(true);
@@ -366,7 +366,7 @@ public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcess
 
     private TypedInMemoryFile generateTag(String batchId) {
         try {
-            URL url = new URI(String.format("%s/generate-tag", config.getDigitalTaggingConfig().getEndpoint())).toURL();
+            URL url = new URI(String.format("%s/generate-tag", config.getDigitalTaggingConfig().endpoint())).toURL();
             HttpURLConnection connection = (HttpURLConnection) url.openConnection();
             connection.setRequestMethod("POST");
             connection.setDoOutput(true);
