@@ -49,7 +49,7 @@ public class ReferableToReferenceConverter implements ConditionalGenericConverte
         try {
             return EnvironmentHelper.asReference(referable, environment);
         } catch (AmbiguousElementException e) {
-            throw new ConversionException(String.format("unable to cast value from submodel element to reference (idShort: %s)", referable.getIdShort()));
+            throw new ConversionException(String.format("unable to cast value from submodel element to reference (idShort: %s)", referable.getIdShort()), e);
         }
     }
 

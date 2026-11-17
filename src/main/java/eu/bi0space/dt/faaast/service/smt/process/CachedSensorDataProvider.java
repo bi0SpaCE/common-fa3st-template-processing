@@ -79,22 +79,9 @@ public class CachedSensorDataProvider {
             if (Objects.isNull(x) || x.length == 0) {
                 return new TimeSeriesValue<NumberValue>(Map.of());
             }
-            if (x.length != 1) {
-                throw new IllegalArgumentException(String.format("invalid number of arguments (expected: 1, actual: %d)", x.length));
-            }
-            OperationVariable input = x[0];
-            if (Objects.isNull(input) || Objects.isNull(input.getValue())) {
-                throw new IllegalArgumentException("invalid input: null");
-            }
-            if (!Objects.equals("id", input.getValue().getIdShort())) {
-                throw new IllegalArgumentException(String.format("invalid argument name(expected: id, actual: %s)", input.getValue().getIdShort()));
-            }
-            if (!Property.class.isInstance(input.getValue())) {
-                throw new IllegalArgumentException(String.format("invalid argument type(expected: Property, actual: %s)", input.getValue().getClass().getSimpleName()));
-            }
-            String sensorId = ((Property) input.getValue()).getValue();
+            String sensorId = getSensorId(x);
             if (StringHelper.isBlank(sensorId)) {
-                throw new IllegalArgumentException("invalid sensorId (expected: non-empty)");
+                throw new IllegalArgumentException(String.format("invalid sensorId (expected: non-empty, actual: %s)", sensorId));
             }
             // TODO accept two parameters: id, property
             return new TimeSeriesValue<>(provider.getSensorData(sensorId).entrySet().stream()
@@ -102,6 +89,23 @@ public class CachedSensorDataProvider {
                             measurement -> new DateTimeValue(LocalDateTime.ofInstant(measurement.getKey(), ZoneOffset.UTC)),
                             measurement -> new NumberValue(measurement.getValue()))));
         };
+    }
+
+    private static String getSensorId(OperationVariable[] x) {
+        if (x.length != 1) {
+            throw new IllegalArgumentException(String.format("invalid number of arguments (expected: 1, actual: %d)", x.length));
+        }
+        OperationVariable input = x[0];
+        if (Objects.isNull(input) || Objects.isNull(input.getValue())) {
+            throw new IllegalArgumentException("invalid input: null");
+        }
+        if (!Objects.equals("id", input.getValue().getIdShort())) {
+            throw new IllegalArgumentException(String.format("invalid argument name(expected: id, actual: %s)", input.getValue().getIdShort()));
+        }
+        if (!(input.getValue() instanceof Property)) {
+            throw new IllegalArgumentException(String.format("invalid argument type(expected: Property, actual: %s)", input.getValue().getClass().getSimpleName()));
+        }
+        return ((Property) input.getValue()).getValue();
     }
 
 

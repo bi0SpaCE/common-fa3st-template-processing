@@ -1,0 +1,35 @@
+package eu.bi0space.dt.faaast.service.smt.process.fixture.service;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.time.Instant;
+import java.util.Map;
+
+
+/**
+ * Data Collection and Observation Framework HTTP endpoint stub
+ */
+public class DCOFHttpServerFixture extends HttpServerFixture {
+    @Override
+    protected void configureEndpoints() {
+        super.configureEndpoints();
+
+        stub(
+                "GET",
+                "/health",
+                200,
+                "application/json",
+                "{\"status\":\"ok\"}");
+    }
+
+    public void doReturnSensorData(String sensorId, String start, String end, Map<Instant, Double> data) throws JsonProcessingException {
+        stub(
+                "GET",
+                "/measurements",
+                Map.of("sensor", sensorId, "start", start, "end", end),
+                200,
+                "application/json",
+                new ObjectMapper().writeValueAsString(data));
+    }
+}

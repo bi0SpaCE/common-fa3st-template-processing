@@ -187,7 +187,8 @@ public class TemplateHelper {
     }
 
     /**
-     * Finds expression qualifiers in the root object recursively.
+     * Finds expression qualifiers in the root object recursively. For each found qualifiable element it returns a map.
+     * This map's keys are POJO fields and its values are template expressions.
      *
      * @param root the object to search
      * @return a map of found qualifiable elements together with a list of found
@@ -206,9 +207,9 @@ public class TemplateHelper {
      */
     public static Map<Property, List<String>> findUserProvidedProperties(Object root) {
         return findQualifiers(root, Constants.QUALIFIER_TEMPLATE_USER_PROVIDED_SEMANTIC_ID).entrySet().stream()
-                .filter(x -> Property.class.isInstance(x.getKey()))
+                .filter(x -> x.getKey() instanceof Property)
                 .collect(Collectors.toMap(
-                        x -> Property.class.cast(x.getKey()),
+                        x -> (Property) x.getKey(),
                         x -> new ArrayList<>(x.getValue().values())));
     }
 
