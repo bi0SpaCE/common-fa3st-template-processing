@@ -124,6 +124,6 @@ public class Constants {
     public static final String FIELD_IDENTIFIABLE_ID = "id";
 
     // Other
-    public static final String SENSOR_ID_PROPERTY_SEPERATOR = ":";
+    public static final String SENSOR_ID_PROPERTY_SEPARATOR = ":";
     public static final String THIS = "$this";
 }

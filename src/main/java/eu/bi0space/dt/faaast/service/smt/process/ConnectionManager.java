@@ -35,6 +35,8 @@ import org.eclipse.digitaltwin.aas4j.v3.model.Reference;
 import org.eclipse.digitaltwin.aas4j.v3.model.Submodel;
 import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElementCollection;
 
+import static java.util.Optional.ofNullable;
+
 
 /**
  * Manages connections for property synchronization and operation invocation.
@@ -118,7 +120,7 @@ public class ConnectionManager {
                 .toList();
         getOperationProviders(process.getId()).stream()
                 .filter(x -> !currentOperations.contains(ReferenceHelper.getEffectiveKey(x).getValue()))
-                .forEach(x -> deleteOperationProvider(x));
+                .forEach(this::deleteOperationProvider);
     }
 
 
@@ -183,7 +185,7 @@ public class ConnectionManager {
 
 
     private boolean hasOperationProvider(Reference reference) {
-        return Objects.nonNull(ReferenceHelper.getEntryBySameReference(operationMappings, reference).getValue());
+        return ofNullable(ReferenceHelper.getEntryBySameReference(operationMappings, reference)).map(Map.Entry::getValue).isPresent();
     }
 
 

@@ -47,10 +47,7 @@ import org.eclipse.digitaltwin.aas4j.v3.model.Reference;
 import org.eclipse.digitaltwin.aas4j.v3.model.Submodel;
 import org.springframework.beans.BeanWrapper;
 import org.springframework.beans.BeanWrapperImpl;
-import org.springframework.beans.BeansException;
-import org.springframework.beans.TypeMismatchException;
 import org.springframework.core.ResolvableType;
-import org.springframework.core.convert.ConversionFailedException;
 import org.springframework.core.convert.support.DefaultConversionService;
 import org.springframework.core.convert.support.GenericConversionService;
 
@@ -236,7 +233,7 @@ public class TemplateHelper {
                                     if (StringHelper.isBlank(y.getValue())) {
                                         throw new TemplateException("sensor qualifier must have non-empty value");
                                     }
-                                    String[] identifiers = y.getValue().split(Constants.SENSOR_ID_PROPERTY_SEPERATOR);
+                                    String[] identifiers = y.getValue().split(Constants.SENSOR_ID_PROPERTY_SEPARATOR);
                                     if (identifiers.length != 2) {
                                         throw new TemplateException(
                                                 String.format("sensor qualifier value must follow the format [sensorId]:[propertyName] (actual: %s)", y.getValue()));

@@ -15,16 +15,22 @@
 package eu.bi0space.dt.faaast.service.smt.process;
 
 import de.fraunhofer.iosb.ilt.faaast.service.Service;
-import de.fraunhofer.iosb.ilt.faaast.service.ServiceContext;
+import de.fraunhofer.iosb.ilt.faaast.service.assetconnection.AssetConnectionException;
 import de.fraunhofer.iosb.ilt.faaast.service.config.CoreConfig;
 import de.fraunhofer.iosb.ilt.faaast.service.config.ServiceConfig;
 import de.fraunhofer.iosb.ilt.faaast.service.dataformat.SerializationException;
 import de.fraunhofer.iosb.ilt.faaast.service.endpoint.http.HttpEndpointConfig;
-import de.fraunhofer.iosb.ilt.faaast.service.exception.ConfigurationInitializationException;
+import de.fraunhofer.iosb.ilt.faaast.service.exception.ConfigurationException;
+import de.fraunhofer.iosb.ilt.faaast.service.exception.EndpointException;
 import de.fraunhofer.iosb.ilt.faaast.service.filestorage.memory.FileStorageInMemoryConfig;
 import de.fraunhofer.iosb.ilt.faaast.service.messagebus.internal.MessageBusInternalConfig;
+import de.fraunhofer.iosb.ilt.faaast.service.model.api.modifier.QueryModifier;
+import de.fraunhofer.iosb.ilt.faaast.service.model.api.paging.Page;
+import de.fraunhofer.iosb.ilt.faaast.service.model.api.paging.PagingInfo;
+import de.fraunhofer.iosb.ilt.faaast.service.model.exception.PersistenceException;
 import de.fraunhofer.iosb.ilt.faaast.service.persistence.memory.PersistenceInMemoryConfig;
 import de.fraunhofer.iosb.ilt.faaast.service.util.EncodingHelper;
+import de.fraunhofer.iosb.ilt.faaast.service.util.ReferenceBuilder;
 import eu.bi0space.dt.faaast.service.smt.process.config.DCOFConfig;
 import eu.bi0space.dt.faaast.service.smt.process.config.DigitalTaggingConfig;
 import eu.bi0space.dt.faaast.service.smt.process.config.MFTConfig;
@@ -32,8 +38,14 @@ import eu.bi0space.dt.faaast.service.smt.process.config.ProcessSubmodelTemplateP
 import eu.bi0space.dt.faaast.service.smt.process.config.SCESConfig;
 import eu.bi0space.dt.faaast.service.smt.process.fixture.aas.BatchDT;
 import eu.bi0space.dt.faaast.service.smt.process.fixture.aas.ProcessDT;
+import eu.bi0space.dt.faaast.service.smt.process.fixture.faaast.ServiceContextFixture;
+import eu.bi0space.dt.faaast.service.smt.process.fixture.faaast.persistence.PersistenceListener;
 import eu.bi0space.dt.faaast.service.smt.process.fixture.server.http.service.DCOFHttpServerFixture;
+import eu.bi0space.dt.faaast.service.smt.process.helper.ExpressionHelper;
+import org.eclipse.digitaltwin.aas4j.v3.model.AssetAdministrationShell;
+import org.eclipse.digitaltwin.aas4j.v3.model.OperationVariable;
 import org.eclipse.digitaltwin.aas4j.v3.model.Submodel;
+import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElement;
 import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
@@ -44,12 +56,17 @@ import java.net.http.HttpResponse;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
 
 public class ProcessSubmodelTemplateProcessorTest {
@@ -58,29 +75,82 @@ public class ProcessSubmodelTemplateProcessorTest {
     public final DCOFHttpServerFixture dcofHttp = new DCOFHttpServerFixture();
 
     @Test
-    public void testTemplatingMechanismFull() throws SerializationException, ConfigurationInitializationException {
-        byte[] batchDT = BatchDT.batchDTTemplate();
+    public void testTemplatingMechanismFull()
+            throws SerializationException, ConfigurationException, PersistenceException, AssetConnectionException, EndpointException, InterruptedException {
+        List<SubmodelElement> calls = List.of(
+                ExpressionHelper.serviceCall("valueExpression", "value", Constants.SERVICE_SENSOR_NAME, Map.of("id", "123"), List.of("data"), null),
+                ExpressionHelper.serviceCall("idShortExpression", "idShort", Constants.SERVICE_SENSOR_NAME, Map.of(), List.of("data"), null),
+                ExpressionHelper.serviceCall("$thisExpression", Constants.THIS, Constants.PROCESS_SCES_OPERATION_ID_SHORT, Map.of(), List.of("data"), null),
+                ExpressionHelper.serviceCall("valueExpression", "value", Constants.PROCESS_SCES_OPERATION_ID_SHORT, Map.of(), List.of("co2"), null));
+
+        byte[] batchDT = BatchDT.batchDTTemplate(calls.toArray(new SubmodelElement[] {}));
         Submodel processDT = ProcessDT.processDT(batchDT, new byte[0]);
+        AssetAdministrationShell processShell = BatchDT.holderFor(processDT);
+        final List<AssetAdministrationShell> resultShells = new ArrayList<>();
+        final List<Submodel> resultSubmodels = new ArrayList<>();
+
+        var serviceContextMock = ServiceContextFixture.get(new PersistenceListener() {
+            @Override
+            public Submodel getSubmodel(String id, QueryModifier modifier) {
+                return processDT;
+            }
+
+            @Override
+            public Page<AssetAdministrationShell> getAllAssetAdministrationShells(QueryModifier modifier, PagingInfo paging) {
+                return Page.of(processShell);
+            }
+
+            @Override
+            public void save(AssetAdministrationShell shell) {
+                resultShells.add(shell);
+            }
+
+            @Override
+            public void save(Submodel submodel) {
+                resultSubmodels.add(submodel);
+            }
+        });
 
         var processor = new ProcessSubmodelTemplateProcessor();
         processor.init(
-                // TODO this may bite in the future
                 CoreConfig.DEFAULT,
                 ProcessSubmodelTemplateProcessorConfig.builder()
-                .dataCollectionConfig(DCOFConfig.builder().restEndpoint(dcofHttp.uri("/").toString()).mqttEndpoint("tcp://localhost:1883").build())
-                .digitalTaggingConfig(DigitalTaggingConfig.builder().endpoint("http://localhost:5003").build())
-                .materialFlowConfig(MFTConfig.builder().endpoint("http://localhost:5001").build())
-                .scesConfig(SCESConfig.builder().endpoint("http://localhost:5004").build())
-                .build(),
-                // TODO this will definitely bite in the future.
-                // TODO will have to set up a mock that can listen to getPersistence().save(...). There, the template is stored.
-                mock(ServiceContext.class));
+                        .dataCollectionConfig(DCOFConfig.builder().restEndpoint(dcofHttp.uri("/").toString()).mqttEndpoint("tcp://localhost:1883").build())
+                        .digitalTaggingConfig(DigitalTaggingConfig.builder().endpoint("http://localhost:5003").build())
+                        .materialFlowConfig(MFTConfig.builder().endpoint("http://localhost:5001").build())
+                        .scesConfig(SCESConfig.builder().endpoint("http://localhost:5004").build())
+                        .build(),
+                serviceContextMock);
 
         assertTrue(processor.accept(processDT));
-
         processor.add(processDT);
+        // Registers two operations of ProcessSubmodelTemplateProcessor#getOperationImplementations()
+        verify(serviceContextMock, times(2)).getAssetConnectionManager();
 
-        // TODO do some testing
+        var createBatchOperationReference = new ReferenceBuilder()
+                .submodel(processDT)
+                .element(Constants.PROCESS_SERVICES_ID_SHORT)
+                .element(Constants.PROCESS_CREATE_BATCH_DT_ID_SHORT)
+                .build();
+
+        assertTrue(serviceContextMock.getAssetConnectionManager().hasOperationProvider(createBatchOperationReference));
+
+        serviceContextMock.getAssetConnectionManager().start();
+
+        var inputVariables = BatchDT.createBatchInputs(
+                UUID.randomUUID().toString(),
+                Instant.now().minus(5, ChronoUnit.HOURS),
+                Instant.now().minus(1, ChronoUnit.HOURS), 42.0,
+                "potatoes");
+
+        var result = serviceContextMock.getAssetConnectionManager().invoke(createBatchOperationReference, inputVariables, new OperationVariable[] {});
+
+        assertEquals(2, resultShells.size());
+        assertEquals(2, resultShells.getFirst().getSubmodels().size());
+
+        assertNotEquals("changeme", resultSubmodels.stream().filter(submodel -> submodel.getSemanticId() == null).findFirst().orElseThrow().getId());
+
+        //waitForever();
     }
 
     @Test
@@ -144,6 +214,11 @@ public class ProcessSubmodelTemplateProcessorTest {
                                 .build())
                         .build());
         service.start();
+
+        waitForever();
+    }
+
+    private void waitForever() throws InterruptedException {
         new CountDownLatch(1).await();
     }
 }

@@ -154,7 +154,7 @@ public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcess
     }
 
     @Override
-    public void init(CoreConfig coreConfig, ProcessSubmodelTemplateProcessorConfig config, ServiceContext serviceContext) throws ConfigurationInitializationException {
+    public void init(CoreConfig coreConfig, ProcessSubmodelTemplateProcessorConfig config, ServiceContext serviceContext) {
         this.coreConfig = coreConfig;
         this.config = config;
         this.serviceContext = serviceContext;
@@ -243,7 +243,8 @@ public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcess
                 .filter(x -> Objects.equals(x.getIdShort(), idShort))
                 .filter(Property.class::isInstance)
                 .map(Property.class::cast)
-                .filter(x -> Objects.equals(x.getValueType(), datatype))
+                // TODO proposal: if no datatype is specified, assume string
+                .filter(x -> Objects.equals(x.getValueType(), datatype) || (DataTypeDefXsd.STRING == datatype && Objects.isNull(x.getValueType())))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException(String.format(
                         "mandatory input parameter not found (idShort: %s, datatype: %s)",
@@ -456,6 +457,8 @@ public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcess
         // get batch SM
         Submodel processSubmodel = submodels.get(processSubmodelId);
         Blob batchTemplate = SemanticIdPath.builder()
+                // TODO kind-of-bug: if two blobs exist (e.g., batch/dpp template), and both have no idShort, one is selected at random
+                //      nowhere along the SemanticIdPath - EnvironmentHelper - ReferenceHelper line is checked if idShort == null
                 .semanticId(PROCESS_BATCH_DT_TEMPLATE_SEMANTIC_ID)
                 .build()
                 .resolveUnique(processSubmodel, Blob.class);
