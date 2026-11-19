@@ -14,6 +14,7 @@
  */
 package eu.bi0space.dt.faaast.service.smt.process;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import de.fraunhofer.iosb.ilt.faaast.service.Service;
 import de.fraunhofer.iosb.ilt.faaast.service.assetconnection.AssetConnectionException;
 import de.fraunhofer.iosb.ilt.faaast.service.config.CoreConfig;
@@ -36,6 +37,7 @@ import eu.bi0space.dt.faaast.service.smt.process.config.DigitalTaggingConfig;
 import eu.bi0space.dt.faaast.service.smt.process.config.MFTConfig;
 import eu.bi0space.dt.faaast.service.smt.process.config.ProcessSubmodelTemplateProcessorConfig;
 import eu.bi0space.dt.faaast.service.smt.process.config.SCESConfig;
+import eu.bi0space.dt.faaast.service.smt.process.fixture.aas.AasFixture;
 import eu.bi0space.dt.faaast.service.smt.process.fixture.aas.BatchDT;
 import eu.bi0space.dt.faaast.service.smt.process.fixture.aas.ProcessDT;
 import eu.bi0space.dt.faaast.service.smt.process.fixture.faaast.ServiceContextFixture;
@@ -44,11 +46,18 @@ import eu.bi0space.dt.faaast.service.smt.process.fixture.server.http.service.DCO
 import eu.bi0space.dt.faaast.service.smt.process.helper.ExpressionHelper;
 import org.eclipse.digitaltwin.aas4j.v3.model.AssetAdministrationShell;
 import org.eclipse.digitaltwin.aas4j.v3.model.OperationVariable;
+import org.eclipse.digitaltwin.aas4j.v3.model.Property;
+import org.eclipse.digitaltwin.aas4j.v3.model.Referable;
 import org.eclipse.digitaltwin.aas4j.v3.model.Submodel;
 import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElement;
+import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElementCollection;
+import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElementList;
+import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultSubmodel;
 import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -57,35 +66,85 @@ import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import javax.annotation.Nullable;
 
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.FIELD_IDENTIFIABLE_ID;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 
 public class ProcessSubmodelTemplateProcessorTest {
+    private static final Logger LOGGER = LoggerFactory.getLogger(ProcessSubmodelTemplateProcessorTest.class);
 
     @Rule
     public final DCOFHttpServerFixture dcofHttp = new DCOFHttpServerFixture();
 
+
+    record TestUnit(SubmodelElement submodelElement, String expression, Object expectedResult, String targetField, Function<Referable, Object> targetAccessor,
+            @Nullable String idShort) {
+
+        public static TestUnit submodelElementList(String expression, Object expectedResult, String targetField, Function<Referable, Object> targetAccessor,
+                                                   @Nullable String idShort) {
+            return new TestUnit(ExpressionHelper.expressionAsList(idShort, targetField, expression), expression, expectedResult, targetField, targetAccessor, idShort);
+        }
+
+        public static TestUnit property(String expression, Object expectedResult, String targetField, Function<Referable, Object> targetAccessor) {
+            return property(expression, expectedResult, targetField, targetAccessor, null);
+        }
+
+        public static TestUnit property(String expression, Object expectedResult, String targetField, Function<Referable, Object> targetAccessor,
+                                        @Nullable String idShort) {
+            return new TestUnit(ExpressionHelper.expression(idShort, targetField, expression), expression, expectedResult, targetField, targetAccessor, idShort);
+        }
+    }
+
     @Test
     public void testTemplatingMechanismFull()
-            throws SerializationException, ConfigurationException, PersistenceException, AssetConnectionException, EndpointException, InterruptedException {
-        List<SubmodelElement> calls = List.of(
-                ExpressionHelper.serviceCall("valueExpression", "value", Constants.SERVICE_SENSOR_NAME, Map.of("id", "123"), List.of("data"), null),
-                ExpressionHelper.serviceCall("idShortExpression", "idShort", Constants.SERVICE_SENSOR_NAME, Map.of(), List.of("data"), null),
-                ExpressionHelper.serviceCall("$thisExpression", Constants.THIS, Constants.PROCESS_SCES_OPERATION_ID_SHORT, Map.of(), List.of("data"), null),
-                ExpressionHelper.serviceCall("valueExpression", "value", Constants.PROCESS_SCES_OPERATION_ID_SHORT, Map.of(), List.of("co2"), null));
+            throws SerializationException, ConfigurationException, PersistenceException, AssetConnectionException, EndpointException, InterruptedException,
+            JsonProcessingException {
+        Instant batchStart = Instant.now().minus(5, ChronoUnit.HOURS);
+        Instant batchEnd = Instant.now().minus(1, ChronoUnit.HOURS);
+        String sensorId = "yolo123";
+        Instant measurementTime = Instant.now();
+        double measurement = 42.0;
+        List<TimeSeriesElement> result = List.of(new TimeSeriesElement(measurementTime, measurement));
+        dcofHttp.doReturnSensorData(sensorId, toIso(batchStart), toIso(batchEnd), result);
 
-        byte[] batchDT = BatchDT.batchDTTemplate(calls.toArray(new SubmodelElement[] {}));
-        Submodel processDT = ProcessDT.processDT(batchDT, new byte[0]);
+        String batchDTId = AasFixture.randomIdShort();
+        DefaultSubmodel.Builder batchDTBuilder = BatchDT.batchDTTemplateBuilder(batchDTId);
+
+        List<TestUnit> tests = List.of(
+                TestUnit.property("42.0", "42.0", "value", ref -> ((Property) ref).getValue()),
+                TestUnit.property("false", "false", "value", ref -> ((Property) ref).getValue()),
+                TestUnit.property("'fourtytwo'", "fourtytwo", "idShort", Referable::getIdShort, "fourtytwo"),
+                TestUnit.submodelElementList(ExpressionHelper.serviceCall(Constants.SERVICE_SENSOR_NAME, Map.of("id", sensorId)), "42.0", Constants.THIS,
+                        x -> ((Property) ((SubmodelElementCollection) ((SubmodelElementList) x).getValue().getFirst()).getValue().getLast()).getValue(), "TimeSeries")
+                // expressionAsserter(batchDTBuilder, ExpressionHelper.serviceCall(Constants.SERVICE_SENSOR_NAME, Map.of(), List.of("data")), "idShort", "42.0",
+                //         SubmodelElement::getIdShort),
+                // expressionAsserter(batchDTBuilder, ExpressionHelper.serviceCall(Constants.SERVICE_SENSOR_NAME, Map.of(), List.of("data")), Constants.THIS, null, x -> x),
+                // expressionToPropertyValueAsserter(batchDTBuilder, ExpressionHelper.serviceCall(Constants.PROCESS_SCES_OPERATION_ID_SHORT, Map.of(), List.of("co2")), "42.0"),
+                // TODO in a template expression, the idShortPath should not have to contain the batch/process/... idShort in the idShortPath. --> TemplateEngine
+                // expressionAsserter(batchDTBuilder, String.format("${this:%s.%s}", batchDTId, Constants.BATCH_START_ID_SHORT), Constants.THIS, null, x -> x)
+
+        );
+
+        List<Consumer<Submodel>> consumers = tests.stream().map(test -> expressionAsserter(batchDTBuilder, test)).toList();
+
+        Submodel additionalSubmodel = BatchDT.attachQualifier(new DefaultSubmodel.Builder().id("changeme").build(), FIELD_IDENTIFIABLE_ID, "CONCAT('4', '2')");
+        byte[] template = BatchDT.serialize(batchDTBuilder.build(), additionalSubmodel);
+        Submodel processDT = ProcessDT.processDT(template, new byte[0]);
         AssetAdministrationShell processShell = BatchDT.holderFor(processDT);
+
         final List<AssetAdministrationShell> resultShells = new ArrayList<>();
         final List<Submodel> resultSubmodels = new ArrayList<>();
 
@@ -137,32 +196,38 @@ public class ProcessSubmodelTemplateProcessorTest {
 
         serviceContextMock.getAssetConnectionManager().start();
 
-        var inputVariables = BatchDT.createBatchInputs(
-                UUID.randomUUID().toString(),
-                Instant.now().minus(5, ChronoUnit.HOURS),
-                Instant.now().minus(1, ChronoUnit.HOURS), 42.0,
-                "potatoes");
+        var inputVariables = BatchDT.createBatchInputs(UUID.randomUUID().toString(), batchStart, batchEnd, 42.0, "potatoes");
 
-        var result = serviceContextMock.getAssetConnectionManager().invoke(createBatchOperationReference, inputVariables, new OperationVariable[] {});
+        var operationResult = serviceContextMock.getAssetConnectionManager().invoke(createBatchOperationReference, inputVariables, new OperationVariable[] {});
+
+        assertTrue(operationResult.isPresent());
+        assertEquals(1, operationResult.get().length);
+
+        Property batchEndpoint = (Property) operationResult.get()[0].getValue();
+        // Check that created batch DT has correct ID
+        assertEquals(batchDTId, EncodingHelper.base64UrlDecode(Arrays.stream(batchEndpoint.getValue().split("/")).toList().getLast()));
+        assertEquals(Constants.PROCESS_CREATE_BATCH_DT_BATCH_ENDPOINT_ID_SHORT, batchEndpoint.getIdShort());
 
         assertEquals(2, resultShells.size());
         assertEquals(2, resultShells.getFirst().getSubmodels().size());
 
-        assertNotEquals("changeme", resultSubmodels.stream().filter(submodel -> submodel.getSemanticId() == null).findFirst().orElseThrow().getId());
+        assertEquals("42", resultSubmodels.stream().filter(submodel -> submodel.getSemanticId() == null).findFirst().orElseThrow().getId());
 
-        //waitForever();
+        for (var consumer: consumers) {
+            consumer.accept(resultSubmodels.stream().filter(submodel -> submodel.getSemanticId() != null).findFirst().orElseThrow());
+        }
     }
 
     @Test
     public void testFixture() throws Exception {
         String sensorId = "yolo123";
-        String start = DateTimeFormatter.ISO_INSTANT.format(Instant.now().minus(4, ChronoUnit.HOURS));
-        String end = DateTimeFormatter.ISO_INSTANT.format(Instant.now().plus(4, ChronoUnit.HOURS));
+        String start = toIso(Instant.now().minus(4, ChronoUnit.HOURS));
+        String end = toIso(Instant.now().plus(4, ChronoUnit.HOURS));
         Instant now = Instant.now();
         double expectedValue = 42.0;
         String nowString = DateTimeFormatter.ISO_INSTANT.format(now);
 
-        Map<Instant, Double> result = Map.of(now, expectedValue);
+        List<TimeSeriesElement> result = List.of(new TimeSeriesElement(now, expectedValue));
 
         dcofHttp.doReturnSensorData(sensorId, start, end, result);
 
@@ -215,10 +280,36 @@ public class ProcessSubmodelTemplateProcessorTest {
                         .build());
         service.start();
 
-        waitForever();
+        new CountDownLatch(1).await();
     }
 
-    private void waitForever() throws InterruptedException {
-        new CountDownLatch(1).await();
+    private static String toIso(Instant instant) {
+        return DateTimeFormatter.ISO_INSTANT.format(instant);
+    }
+
+    /*
+    adds a property with an attached expression to the parentBuilder. Returns a check which should be called after the instantiation with the instantiated submodel.
+     */
+    private Consumer<Submodel> expressionAsserter(DefaultSubmodel.Builder parentBuilder, TestUnit testUnit) {
+        parentBuilder.submodelElements(testUnit.submodelElement());
+
+        return (sm -> {
+            LOGGER.info("evaluating {}. should be: {}", testUnit.expression(), testUnit.expectedResult());
+            assertEquals(testUnit.expectedResult(), sm.getSubmodelElements().stream()
+                    .filter(elem -> elem.getIdShort().equals(testUnit.idShort()))
+                    .map(testUnit.targetAccessor())
+                    .findFirst()
+                    .orElseThrow(() -> new NoSuchElementException(String.format("No result present (idShort: %s, expression: %s, expectedResult: %s)",
+                            testUnit.submodelElement().getIdShort(),
+                            testUnit.expression,
+                            testUnit.expectedResult()))));
+
+        });
+    }
+
+    public record TimeSeriesElement(String time, Double value) {
+        public TimeSeriesElement(Instant time, Double value) {
+            this(toIso(time), value);
+        }
     }
 }

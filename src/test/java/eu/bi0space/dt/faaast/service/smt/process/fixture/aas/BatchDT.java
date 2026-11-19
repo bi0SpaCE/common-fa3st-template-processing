@@ -14,7 +14,6 @@ import org.eclipse.digitaltwin.aas4j.v3.model.QualifierKind;
 import org.eclipse.digitaltwin.aas4j.v3.model.Submodel;
 import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElement;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultAssetAdministrationShell;
-import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultBlob;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultEnvironment;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultOperationVariable;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultQualifier;
@@ -31,30 +30,30 @@ import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_END_ID_S
 import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_OUTPUT_AMOUNT_ID_SHORT;
 import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_OUTPUT_UNIT_ID_SHORT;
 import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_START_ID_SHORT;
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.FIELD_IDENTIFIABLE_ID;
 import static eu.bi0space.dt.faaast.service.smt.process.Constants.SMT_BATCH_SEMANTIC_ID;
 import static java.util.Optional.ofNullable;
 
 
 public class BatchDT extends AasFixture {
 
-    private static final String ID_PLACEHOLDER = "${id}";
-
-    public static byte[] batchDTTemplate(SubmodelElement... additionalElements) throws SerializationException {
-        DefaultSubmodel.Builder batchDTBuilder = new DefaultSubmodel.Builder()
-                .id(uuid())
+    public static DefaultSubmodel.Builder batchDTTemplateBuilder(String batchId) {
+        return new DefaultSubmodel.Builder()
+                .id(batchId)
                 .semanticId(SMT_BATCH_SEMANTIC_ID)
                 .description(englishLangString("My test batch DT"))
                 .submodelElements(emptyProperty(BATCH_START_ID_SHORT))
                 .submodelElements(emptyProperty(BATCH_END_ID_SHORT))
                 .submodelElements(emptyProperty(BATCH_OUTPUT_AMOUNT_ID_SHORT))
                 .submodelElements(emptyProperty(BATCH_OUTPUT_UNIT_ID_SHORT));
+    }
 
-        Arrays.stream(additionalElements).toList().forEach(batchDTBuilder::submodelElements);
-
-        Submodel additionalSubmodel = attachQualifier(new DefaultSubmodel.Builder().id("changeme").build(), FIELD_IDENTIFIABLE_ID, "CONCAT('4', '2')");
-
-        return serialize(batchDTBuilder.build(), additionalSubmodel);
+    public static byte[] serialize(Submodel... toSerialize) throws SerializationException {
+        return EnvironmentSerializationManager
+                .serializerFor(DataFormat.AASX)
+                .write(new DefaultEnvironment.Builder()
+                        .assetAdministrationShells(holderFor(toSerialize))
+                        .submodels(Arrays.stream(toSerialize).toList())
+                        .build());
     }
 
     public static OperationVariable[] createBatchInputs(String batchId, Instant start, Instant end, Double amount, String unit) {
@@ -76,7 +75,7 @@ public class BatchDT extends AasFixture {
         return new DefaultOperationVariable.Builder().value(submodelElement).build();
     }
 
-    private static <T extends Qualifiable> T attachQualifier(T qualifiable, String type, String value) {
+    public static <T extends Qualifiable> T attachQualifier(T qualifiable, String type, String value) {
         List<Qualifier> qualifiers = ofNullable(qualifiable.getQualifiers()).orElse(new ArrayList<>());
         qualifiers.add(new DefaultQualifier.Builder()
                 .semanticId(Constants.QUALIFIER_TEMPLATE_EXPRESSION_SEMANTIC_ID)
@@ -91,17 +90,9 @@ public class BatchDT extends AasFixture {
 
     public static AssetAdministrationShell holderFor(Submodel... submodel) {
         return new DefaultAssetAdministrationShell.Builder()
-                .id(uuid())
+                .id(randomIdShort())
                 .submodels(new ArrayList<>(Arrays.stream(submodel).toList().stream().map(ReferenceBuilder::forSubmodel).toList()))
                 .build();
     }
 
-    private static byte[] serialize(Submodel... toSerialize) throws SerializationException {
-        return EnvironmentSerializationManager
-                .serializerFor(DataFormat.AASX)
-                .write(new DefaultEnvironment.Builder()
-                        .assetAdministrationShells(holderFor(toSerialize))
-                        .submodels(Arrays.stream(toSerialize).toList())
-                        .build());
-    }
 }

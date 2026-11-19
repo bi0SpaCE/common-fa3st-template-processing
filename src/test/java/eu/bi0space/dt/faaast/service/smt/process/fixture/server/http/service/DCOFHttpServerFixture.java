@@ -2,9 +2,11 @@ package eu.bi0space.dt.faaast.service.smt.process.fixture.server.http.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import eu.bi0space.dt.faaast.service.smt.process.ProcessSubmodelTemplateProcessorTest;
 import eu.bi0space.dt.faaast.service.smt.process.fixture.server.http.HttpServerFixture;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 
 
@@ -24,7 +26,7 @@ public class DCOFHttpServerFixture extends HttpServerFixture {
                 "{\"status\":\"ok\"}");
     }
 
-    public void doReturnSensorData(String sensorId, String start, String end, Map<Instant, Double> data) throws JsonProcessingException {
+    public void doReturnSensorData(String sensorId, String start, String end, List<ProcessSubmodelTemplateProcessorTest.TimeSeriesElement> data) throws JsonProcessingException {
         stub(
                 "GET",
                 "/measurements",

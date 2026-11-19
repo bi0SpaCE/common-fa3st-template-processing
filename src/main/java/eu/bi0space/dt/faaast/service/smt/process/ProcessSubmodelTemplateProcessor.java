@@ -28,7 +28,6 @@ import de.fraunhofer.iosb.ilt.faaast.service.config.CoreConfig;
 import de.fraunhofer.iosb.ilt.faaast.service.dataformat.DeserializationException;
 import de.fraunhofer.iosb.ilt.faaast.service.dataformat.EnvironmentSerializationManager;
 import de.fraunhofer.iosb.ilt.faaast.service.endpoint.http.HttpEndpoint;
-import de.fraunhofer.iosb.ilt.faaast.service.exception.ConfigurationInitializationException;
 import de.fraunhofer.iosb.ilt.faaast.service.model.Interface;
 import de.fraunhofer.iosb.ilt.faaast.service.model.SemanticIdPath;
 import de.fraunhofer.iosb.ilt.faaast.service.model.TypedInMemoryFile;
@@ -70,6 +69,7 @@ import org.eclipse.digitaltwin.aas4j.v3.model.Property;
 import org.eclipse.digitaltwin.aas4j.v3.model.Qualifiable;
 import org.eclipse.digitaltwin.aas4j.v3.model.Reference;
 import org.eclipse.digitaltwin.aas4j.v3.model.Submodel;
+import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElement;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultBlob;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultFile;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultOperationVariable;
@@ -105,7 +105,6 @@ import java.util.function.Function;
 import java.util.stream.Stream;
 
 import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_END_ID_SHORT;
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_END_SEMANTIC_ID;
 import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_OUTPUT_AMOUNT_ID_SHORT;
 import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_OUTPUT_UNIT_ID_SHORT;
 import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_START_ID_SHORT;
@@ -485,7 +484,8 @@ public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcess
                 .setValue(Double.toString(outputAmount));
         EnvironmentHelper.resolve(ReferenceBuilder.forSubmodel(batchSubmodel.getId(), BATCH_OUTPUT_UNIT_ID_SHORT), batchSubmodel, Property.class)
                 .setValue(outputUnit);
-        return instantiateTemplate(processSubmodel, null, template, start, end);
+        // TODO batchSubmodel was null, is it allowed to just pass the batchSubmodel in this stage?
+        return instantiateTemplate(processSubmodel, batchSubmodel, template, start, end);
     }
 
     private Environment instantiateTemplate(Submodel processSubmodel,
@@ -533,23 +533,26 @@ public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcess
                         Value value = templatingEngine.evaluate(expression);
                         if (Objects.equals(fieldName, Constants.THIS)) {
                             // replace whole object
-                            if (Objects.isNull(value)) {
-                                throw new TemplateException("cannot replace object with null");
+                            if (Objects.isNull(value) || !value.isSubmodelElement()) {
+                                throw new TemplateException(String.format("cannot replace object with %s", value));
                             }
-                            if (!qualifiable.getClass().isAssignableFrom(value.getClass())) {
+                            SubmodelElement valueSubmodelElement = value.asSubmodelElement();
+
+                            if (!qualifiable.getClass().isAssignableFrom(valueSubmodelElement.getClass())) {
                                 throw new TemplateException(String.format(
                                         "cannot replace object of type '%s' with object of type '%s' because it is not a subtype",
                                         qualifiable.getClass(),
-                                        value.getClass()
+                                        valueSubmodelElement.getClass()
                                 ));
                             }
-                            if (qualifiable instanceof Submodel oldSubmodel && value instanceof Submodel newSubmodel) {
+                            if (qualifiable instanceof Submodel oldSubmodel && valueSubmodelElement instanceof Submodel newSubmodel) {
                                 updateSubmodelId(template, oldSubmodel.getId(), newSubmodel.getId());
                             }
-                            BeanUtils.copyProperties(value, qualifiable);
+                            // TODO this will replace the idShort in any case. is this desired?
+                            BeanUtils.copyProperties(valueSubmodelElement, qualifiable);
                         }
                         else {
-                            TemplateHelper.setValue(qualifiable, fieldName, value, template);
+                            TemplateHelper.setValue(qualifiable, fieldName, value.value(), template);
                             if (qualifiable instanceof Submodel submodel && Objects.equals(fieldName, Constants.FIELD_IDENTIFIABLE_ID)) {
                                 updateSubmodelId(template, submodel.getId(), value.asString());
                             }

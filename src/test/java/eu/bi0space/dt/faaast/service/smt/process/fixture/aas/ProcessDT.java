@@ -1,6 +1,5 @@
 package eu.bi0space.dt.faaast.service.smt.process.fixture.aas;
 
-import com.google.common.net.MediaType;
 import de.fraunhofer.iosb.ilt.faaast.service.model.serialization.DataFormat;
 import eu.bi0space.dt.faaast.service.smt.process.Constants;
 import org.eclipse.digitaltwin.aas4j.v3.model.Blob;
@@ -18,7 +17,7 @@ public class ProcessDT extends AasFixture {
 
     public static Submodel processDT(byte[] batchTemplate, byte[] dppTemplate) {
         return new DefaultSubmodel.Builder()
-                .id(uuid())
+                .id(randomIdShort())
                 .semanticId(Constants.SMT_PROCESS_SEMANTIC_ID)
                 .description(englishLangString("My test process DT"))
                 .submodelElements(template(Constants.PROCESS_BATCH_DT_TEMPLATE_SEMANTIC_ID, batchTemplate))
@@ -29,7 +28,7 @@ public class ProcessDT extends AasFixture {
 
     private static Blob template(Reference semanticId, byte[] value) {
         return new DefaultBlob.Builder()
-                .idShort(uuid())
+                .idShort(randomIdShort())
                 .semanticId(semanticId)
                 .contentType(DataFormat.AASX.getContentType().toString())
                 .value(value)
@@ -38,7 +37,7 @@ public class ProcessDT extends AasFixture {
 
     private static SubmodelElementCollection services(String... serviceIdShorts) {
         return new DefaultSubmodelElementCollection.Builder()
-                .idShort(uuid())
+                .idShort(randomIdShort())
                 .semanticId(Constants.PROCESS_SERVICES_SEMANTIC_ID)
                 .value(Arrays.stream(serviceIdShorts)
                         .map(AasFixture::emptyOperation)
