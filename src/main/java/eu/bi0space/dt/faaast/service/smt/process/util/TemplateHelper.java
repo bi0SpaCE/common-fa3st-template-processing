@@ -24,14 +24,13 @@ import de.fraunhofer.iosb.ilt.faaast.service.util.ReferenceHelper;
 import de.fraunhofer.iosb.ilt.faaast.service.util.StringHelper;
 import eu.bi0space.dt.faaast.service.smt.process.Constants;
 import eu.bi0space.dt.faaast.service.smt.process.converter.LangStringConverter;
-import eu.bi0space.dt.faaast.service.smt.process.converter.StringToEnumConverter;
 import eu.bi0space.dt.faaast.service.smt.process.converter.ReferableToReferenceConverter;
+import eu.bi0space.dt.faaast.service.smt.process.converter.StringToEnumConverter;
 import eu.bi0space.dt.faaast.service.smt.process.exception.TemplateException;
 import eu.bi0space.dt.faaast.service.smt.process.model.SensorLink;
 import eu.bi0space.dt.faaast.service.smt.process.model.SensorLinkType;
 import java.beans.PropertyDescriptor;
 import java.lang.reflect.Method;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -47,20 +46,18 @@ import org.eclipse.digitaltwin.aas4j.v3.model.Reference;
 import org.eclipse.digitaltwin.aas4j.v3.model.Submodel;
 import org.springframework.beans.BeanWrapper;
 import org.springframework.beans.BeanWrapperImpl;
-import org.springframework.beans.BeansException;
-import org.springframework.beans.TypeMismatchException;
 import org.springframework.core.ResolvableType;
-import org.springframework.core.convert.ConversionFailedException;
 import org.springframework.core.convert.support.DefaultConversionService;
 import org.springframework.core.convert.support.GenericConversionService;
+
 
 /**
  * Helper class for working with templates.
  */
 public class TemplateHelper {
 
-    private TemplateHelper() {
-    }
+    private TemplateHelper() {}
+
 
     /**
      * Creates the reference to the CreateBatchDT operation.
@@ -77,6 +74,7 @@ public class TemplateHelper {
                         .resolveUnique(submodel, Operation.class));
     }
 
+
     /**
      * Sets the value of object.attribute on any generic object.
      *
@@ -90,6 +88,7 @@ public class TemplateHelper {
         return setValue(object, attribute, value, null);
     }
 
+
     /**
      * Sets the value of object.attribute on any generic object.
      *
@@ -98,7 +97,7 @@ public class TemplateHelper {
      * @param attribute the attribute name to set the value for
      * @param value the value
      * @param environment environment to create references for submodel
-     * elements. Can be null if not needed.
+     *            elements. Can be null if not needed.
      * @return the updated object
      */
     public static <T> T setValue(T object, String attribute, Object value, Environment environment) {
@@ -107,7 +106,8 @@ public class TemplateHelper {
             wrapper.setAutoGrowNestedPaths(true);
             wrapper.setConversionService(newConversionSerice(environment));
             wrapper.setPropertyValue(attribute, value);
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             throw new TemplateException(String.format(
                     "failed to set attribute value (attribute: %s, value: %s)",
                     attribute,
@@ -116,6 +116,7 @@ public class TemplateHelper {
         }
         return object;
     }
+
 
     private static GenericConversionService newConversionSerice(Environment environment) {
         GenericConversionService result = new DefaultConversionService();
@@ -126,6 +127,7 @@ public class TemplateHelper {
         return result;
     }
 
+
     public static ResolvableType getType(Object object, String attributeName) {
         if (object == null || attributeName == null) {
             return ResolvableType.NONE;
@@ -134,7 +136,8 @@ public class TemplateHelper {
         PropertyDescriptor propertyDescriptor;
         try {
             propertyDescriptor = PropertyUtils.getPropertyDescriptor(object, attributeName);
-        } catch (Exception ignored) {
+        }
+        catch (Exception ignored) {
             return ResolvableType.NONE;
         }
         if (Objects.isNull(propertyDescriptor)) {
@@ -148,13 +151,14 @@ public class TemplateHelper {
         return ResolvableType.forMethodParameter(write, 0, clazz);
     }
 
+
     /**
      * Finds qualifiers with given semanticId in the root object recursively.
      *
      * @param root the object to search
      * @param semanticIdQualifier the semanticId of the qualifier
      * @return a map of found qualifiable elements together with a list of found
-     * qualifiers including their type and value
+     *         qualifiers including their type and value
      */
     private static Map<Qualifiable, Map<String, String>> findQualifiers(Object root, Reference semanticIdQualifier) {
         if (Objects.isNull(root)) {
@@ -186,38 +190,39 @@ public class TemplateHelper {
         return result;
     }
 
+
     /**
      * Finds expression qualifiers in the root object recursively.
      *
      * @param root the object to search
      * @return a map of found qualifiable elements together with a list of found
-     * qualifiers including their type and value
+     *         qualifiers including their type and value
      */
     public static Map<Qualifiable, Map<String, String>> findExpressionQualifiers(Object root) {
         return findQualifiers(root, Constants.QUALIFIER_TEMPLATE_EXPRESSION_SEMANTIC_ID);
     }
 
+
     /**
      * Finds user-provided properties in the root object recursively.
      *
      * @param root the object to search
-     * @return a map of found properties together with a list of found
-     * qualifiers types
+     * @return a list of found properties
      */
-    public static Map<Property, List<String>> findUserProvidedProperties(Object root) {
-        return findQualifiers(root, Constants.QUALIFIER_TEMPLATE_USER_PROVIDED_SEMANTIC_ID).entrySet().stream()
-                .filter(x -> Property.class.isInstance(x.getKey()))
-                .collect(Collectors.toMap(
-                        x -> Property.class.cast(x.getKey()),
-                        x -> new ArrayList<>(x.getValue().values())));
+    public static List<Property> findUserProvidedProperties(Object root) {
+        return findQualifiers(root, Constants.QUALIFIER_TEMPLATE_USER_PROVIDED_SEMANTIC_ID).keySet().stream()
+                .filter(Property.class::isInstance)
+                .map(Property.class::cast)
+                .toList();
     }
+
 
     /**
      * Finds sensor-provided properties in the root object recursively.
      *
      * @param root the object to search
      * @return a map of references to the found properties together with a list
-     * of information how they are linked to sensors
+     *         of information how they are linked to sensors
      */
     public static Map<Reference, List<SensorLink>> findSensorProvidedProperties(Object root) {
         return findQualifiers(root, Constants.QUALIFIER_TEMPLATE_SENSOR_PROVIDED_SEMANTIC_ID).entrySet().stream()
@@ -226,7 +231,8 @@ public class TemplateHelper {
                         x -> {
                             try {
                                 return EnvironmentHelper.asReference((Property) x.getKey(), root);
-                            } catch (AmbiguousElementException e) {
+                            }
+                            catch (AmbiguousElementException e) {
                                 throw new TemplateException(String.format("failed to determine reference for property (idShort: %s)", ((Property) x.getKey()).getIdShort()), e);
                             }
                         },

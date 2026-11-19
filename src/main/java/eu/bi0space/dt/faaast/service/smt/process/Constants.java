@@ -66,6 +66,12 @@ public class Constants {
     public static final String PROCESS_CREATE_BATCH_DT_END_ID_SHORT = "End";
     public static final String PROCESS_CREATE_BATCH_DT_OUTPUT_AMOUNT_ID_SHORT = "OutputAmount";
     public static final String PROCESS_CREATE_BATCH_DT_OUTPUT_UNIT_ID_SHORT = "OutputUnit";
+    public static final String PROCESS_CREATE_BATCH_DT_USER_PROVIDED_PROPERTIES_ID_SHORT = "UserProvidedProperties";
+    public static final String PROCESS_CREATE_BATCH_DT_USER_PROVIDED_PROPERTIES_REFERENCE_ID_SHORT = "Reference";
+    public static final String PROCESS_CREATE_BATCH_DT_USER_PROVIDED_PROPERTIES_NAME_ID_SHORT = "Name";
+    public static final String PROCESS_CREATE_BATCH_DT_USER_PROVIDED_PROPERTIES_DESCRIPTION_ID_SHORT = "Description";
+    public static final String PROCESS_CREATE_BATCH_DT_USER_PROVIDED_PROPERTIES_DATATYPE_ID_SHORT = "Datatype";
+    public static final String PROCESS_CREATE_BATCH_DT_USER_PROVIDED_PROPERTIES_VALUE_ID_SHORT = "Value";
     public static final String PROCESS_CREATE_BATCH_DT_BATCH_ENDPOINT_ID_SHORT = "BatchEndpoint";
 
     public static final String PROCESS_QR_ID_SHORT = "QR";
