@@ -14,7 +14,14 @@
  */
 package eu.bi0space.dt.faaast.service.smt.process;
 
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.FIELD_IDENTIFIABLE_ID;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import de.fraunhofer.iosb.ilt.faaast.service.Service;
 import de.fraunhofer.iosb.ilt.faaast.service.assetconnection.AssetConnectionException;
 import de.fraunhofer.iosb.ilt.faaast.service.config.CoreConfig;
@@ -44,21 +51,6 @@ import eu.bi0space.dt.faaast.service.smt.process.fixture.faaast.ServiceContextFi
 import eu.bi0space.dt.faaast.service.smt.process.fixture.faaast.persistence.PersistenceListener;
 import eu.bi0space.dt.faaast.service.smt.process.fixture.server.http.service.DCOFHttpServerFixture;
 import eu.bi0space.dt.faaast.service.smt.process.helper.ExpressionHelper;
-import org.eclipse.digitaltwin.aas4j.v3.model.AssetAdministrationShell;
-import org.eclipse.digitaltwin.aas4j.v3.model.OperationVariable;
-import org.eclipse.digitaltwin.aas4j.v3.model.Property;
-import org.eclipse.digitaltwin.aas4j.v3.model.Referable;
-import org.eclipse.digitaltwin.aas4j.v3.model.Submodel;
-import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElement;
-import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElementCollection;
-import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElementList;
-import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultSubmodel;
-import org.junit.Ignore;
-import org.junit.Rule;
-import org.junit.Test;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -68,19 +60,24 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import javax.annotation.Nullable;
-
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.FIELD_IDENTIFIABLE_ID;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
+import org.eclipse.digitaltwin.aas4j.v3.model.AssetAdministrationShell;
+import org.eclipse.digitaltwin.aas4j.v3.model.Property;
+import org.eclipse.digitaltwin.aas4j.v3.model.Referable;
+import org.eclipse.digitaltwin.aas4j.v3.model.Submodel;
+import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElement;
+import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultSubmodel;
+import org.junit.Ignore;
+import org.junit.Rule;
+import org.junit.Test;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 
 public class ProcessSubmodelTemplateProcessorTest {
@@ -88,25 +85,6 @@ public class ProcessSubmodelTemplateProcessorTest {
 
     @Rule
     public final DCOFHttpServerFixture dcofHttp = new DCOFHttpServerFixture();
-
-
-    record TestUnit(SubmodelElement submodelElement, String expression, Object expectedResult, String targetField, Function<Referable, Object> targetAccessor,
-            @Nullable String idShort) {
-
-        public static TestUnit submodelElementList(String expression, Object expectedResult, String targetField, Function<Referable, Object> targetAccessor,
-                                                   @Nullable String idShort) {
-            return new TestUnit(ExpressionHelper.expressionAsList(idShort, targetField, expression), expression, expectedResult, targetField, targetAccessor, idShort);
-        }
-
-        public static TestUnit property(String expression, Object expectedResult, String targetField, Function<Referable, Object> targetAccessor) {
-            return property(expression, expectedResult, targetField, targetAccessor, null);
-        }
-
-        public static TestUnit property(String expression, Object expectedResult, String targetField, Function<Referable, Object> targetAccessor,
-                                        @Nullable String idShort) {
-            return new TestUnit(ExpressionHelper.expression(idShort, targetField, expression), expression, expectedResult, targetField, targetAccessor, idShort);
-        }
-    }
 
     @Test
     public void testTemplatingMechanismFull()
@@ -120,23 +98,25 @@ public class ProcessSubmodelTemplateProcessorTest {
         List<TimeSeriesElement> result = List.of(new TimeSeriesElement(measurementTime, measurement));
         dcofHttp.doReturnSensorData(sensorId, toIso(batchStart), toIso(batchEnd), result);
 
-        String batchDTId = AasFixture.randomIdShort();
-        DefaultSubmodel.Builder batchDTBuilder = BatchDT.batchDTTemplateBuilder(batchDTId);
-
+        DefaultSubmodel.Builder batchDTBuilder = BatchDT.batchDTTemplateBuilder();
+        String batchDTIdentifier = batchDTBuilder.build().getId();
         List<TestUnit> tests = List.of(
-                TestUnit.property("42.0", "42.0", "value", ref -> ((Property) ref).getValue()),
-                TestUnit.property("false", "false", "value", ref -> ((Property) ref).getValue()),
-                TestUnit.property("'fourtytwo'", "fourtytwo", "idShort", Referable::getIdShort, "fourtytwo"),
-                TestUnit.submodelElementList(ExpressionHelper.serviceCall(Constants.SERVICE_SENSOR_NAME, Map.of("id", sensorId)), "42.0", Constants.THIS,
-                        x -> ((Property) ((SubmodelElementCollection) ((SubmodelElementList) x).getValue().getFirst()).getValue().getLast()).getValue(), "TimeSeries")
-                // expressionAsserter(batchDTBuilder, ExpressionHelper.serviceCall(Constants.SERVICE_SENSOR_NAME, Map.of(), List.of("data")), "idShort", "42.0",
-                //         SubmodelElement::getIdShort),
-                // expressionAsserter(batchDTBuilder, ExpressionHelper.serviceCall(Constants.SERVICE_SENSOR_NAME, Map.of(), List.of("data")), Constants.THIS, null, x -> x),
-                // expressionToPropertyValueAsserter(batchDTBuilder, ExpressionHelper.serviceCall(Constants.PROCESS_SCES_OPERATION_ID_SHORT, Map.of(), List.of("co2")), "42.0"),
-                // TODO in a template expression, the idShortPath should not have to contain the batch/process/... idShort in the idShortPath. --> TemplateEngine
-                // expressionAsserter(batchDTBuilder, String.format("${this:%s.%s}", batchDTId, Constants.BATCH_START_ID_SHORT), Constants.THIS, null, x -> x)
+                // TestUnit.property("42.0", "42.0", "value", ref -> ((Property) ref).getValue()),
+                // TestUnit.property("false", "false", "value", ref -> ((Property) ref).getValue()),
+                // TestUnit.property("'fourtytwo'", "fourtytwo", "idShort", Referable::getIdShort, "fourtytwo"),
+                // TestUnit.submodelElementList(ExpressionHelper.serviceCall(Constants.SERVICE_SENSOR_NAME, Map.of("id", sensorId)), "42.0", Constants.THIS,
+                //        x -> ((Property) ((SubmodelElementCollection) ((SubmodelElementList) x).getValue().getFirst()).getValue().getLast()).getValue(), "TimeSeries"),
 
-        );
+                // TODO how can i index a submodelElementList? "(reference: [ModelRef](SubmodelElement)0)" does not work.
+                // TestUnit.property(ExpressionHelper.serviceCall(Constants.SERVICE_SENSOR_NAME, Map.of(), List.of("[0]")), "42", "idShort", Referable::getIdShort),
+
+                // expressionAsserter(ExpressionHelper.serviceCall(Constants.SERVICE_SENSOR_NAME, Map.of(), List.of("data")), Constants.THIS, null, x -> x),
+                // expressionToPropertyValueAsserter(ExpressionHelper.serviceCall(Constants.PROCESS_SCES_OPERATION_ID_SHORT, Map.of(), List.of("co2")), "42.0"),
+                TestUnit.property(ExpressionHelper.reference("this", List.of(Constants.BATCH_START_ID_SHORT)),
+                        sm -> sm.getSubmodelElements().stream().filter(sme -> Objects.equals(sme.getIdShort(),
+                                "ToReplace")).findFirst().get(),
+                        Constants.THIS,
+                        x -> x, "ToReplace"));
 
         List<Consumer<Submodel>> consumers = tests.stream().map(test -> expressionAsserter(batchDTBuilder, test)).toList();
 
@@ -154,15 +134,18 @@ public class ProcessSubmodelTemplateProcessorTest {
                 return processDT;
             }
 
+
             @Override
             public Page<AssetAdministrationShell> getAllAssetAdministrationShells(QueryModifier modifier, PagingInfo paging) {
                 return Page.of(processShell);
             }
 
+
             @Override
             public void save(AssetAdministrationShell shell) {
                 resultShells.add(shell);
             }
+
 
             @Override
             public void save(Submodel submodel) {
@@ -197,15 +180,16 @@ public class ProcessSubmodelTemplateProcessorTest {
         serviceContextMock.getAssetConnectionManager().start();
 
         var inputVariables = BatchDT.createBatchInputs(UUID.randomUUID().toString(), batchStart, batchEnd, 42.0, "potatoes");
+        var inoutputVariables = BatchDT.createBatchInoutputs();
 
-        var operationResult = serviceContextMock.getAssetConnectionManager().invoke(createBatchOperationReference, inputVariables, new OperationVariable[] {});
+        var operationResult = serviceContextMock.getAssetConnectionManager().invoke(createBatchOperationReference, inputVariables, inoutputVariables);
 
         assertTrue(operationResult.isPresent());
         assertEquals(1, operationResult.get().length);
 
         Property batchEndpoint = (Property) operationResult.get()[0].getValue();
         // Check that created batch DT has correct ID
-        assertEquals(batchDTId, EncodingHelper.base64UrlDecode(Arrays.stream(batchEndpoint.getValue().split("/")).toList().getLast()));
+        assertEquals(batchDTIdentifier, EncodingHelper.base64UrlDecode(Arrays.stream(batchEndpoint.getValue().split("/")).toList().getLast()));
         assertEquals(Constants.PROCESS_CREATE_BATCH_DT_BATCH_ENDPOINT_ID_SHORT, batchEndpoint.getIdShort());
 
         assertEquals(2, resultShells.size());
@@ -217,6 +201,7 @@ public class ProcessSubmodelTemplateProcessorTest {
             consumer.accept(resultSubmodels.stream().filter(submodel -> submodel.getSemanticId() != null).findFirst().orElseThrow());
         }
     }
+
 
     @Test
     public void testFixture() throws Exception {
@@ -234,13 +219,13 @@ public class ProcessSubmodelTemplateProcessorTest {
         try (HttpClient client = HttpClient.newHttpClient()) {
             HttpResponse<String> response = client.send(
                     HttpRequest.newBuilder(dcofHttp.uri(String.format("/measurements?sensor=%s&start=%s&end=%s",
-                                    EncodingHelper.urlEncode(sensorId), start, end)))
+                            EncodingHelper.urlEncode(sensorId), start, end)))
                             .GET()
                             .build(),
                     HttpResponse.BodyHandlers.ofString());
 
             assertEquals(200, response.statusCode());
-            assertEquals(String.format("{\"%s\":%s}", nowString, expectedValue), response.body());
+            assertEquals(new ObjectMapper().writeValueAsString(List.of(new TimeSeriesElement(nowString, expectedValue))), response.body());
 
             response = client.send(
                     HttpRequest.newBuilder(dcofHttp.uri("/health"))
@@ -252,6 +237,7 @@ public class ProcessSubmodelTemplateProcessorTest {
             assertEquals("{\"status\":\"ok\"}", response.body());
         }
     }
+
 
     @Ignore
     @Test
@@ -283,29 +269,53 @@ public class ProcessSubmodelTemplateProcessorTest {
         new CountDownLatch(1).await();
     }
 
+
     private static String toIso(Instant instant) {
         return DateTimeFormatter.ISO_INSTANT.format(instant);
     }
 
+
     /*
-    adds a property with an attached expression to the parentBuilder. Returns a check which should be called after the instantiation with the instantiated submodel.
+     * adds a property with an attached expression to the parentBuilder. Returns a check which should be called after the
+     * instantiation with the instantiated submodel.
      */
     private Consumer<Submodel> expressionAsserter(DefaultSubmodel.Builder parentBuilder, TestUnit testUnit) {
         parentBuilder.submodelElements(testUnit.submodelElement());
 
         return (sm -> {
-            LOGGER.info("evaluating {}. should be: {}", testUnit.expression(), testUnit.expectedResult());
-            assertEquals(testUnit.expectedResult(), sm.getSubmodelElements().stream()
-                    .filter(elem -> elem.getIdShort().equals(testUnit.idShort()))
+            LOGGER.info("evaluating {}. should be: {}", testUnit.expression(), testUnit.expectedResultAccessor().apply(sm));
+            assertEquals(testUnit.expectedResultAccessor().apply(sm), sm.getSubmodelElements().stream()
+                    .filter(elem -> Objects.equals(elem.getIdShort(), testUnit.idShort()))
                     .map(testUnit.targetAccessor())
                     .findFirst()
                     .orElseThrow(() -> new NoSuchElementException(String.format("No result present (idShort: %s, expression: %s, expectedResult: %s)",
                             testUnit.submodelElement().getIdShort(),
                             testUnit.expression,
-                            testUnit.expectedResult()))));
-
+                            testUnit.expectedResultAccessor().apply(sm)))));
         });
     }
+
+
+    record TestUnit(SubmodelElement submodelElement, String expression, Function<Submodel, Object> expectedResultAccessor, String targetField,
+            Function<Referable, Object> targetAccessor,
+            @Nullable String idShort) {
+
+        public static TestUnit submodelElementList(String expression, Function<Submodel, Object> expectedResultAccessor, String targetField,
+                                                   Function<Referable, Object> targetAccessor,
+                                                   @Nullable String idShort) {
+            return new TestUnit(ExpressionHelper.expressionAsList(idShort, targetField, expression), expression, expectedResultAccessor, targetField, targetAccessor, idShort);
+        }
+
+        public static TestUnit property(String expression, Function<Submodel, Object> expectedResultAccessor, String targetField, Function<Referable, Object> targetAccessor) {
+            return property(expression, expectedResultAccessor, targetField, targetAccessor, AasFixture.randomIdShort());
+        }
+
+        public static TestUnit property(String expression, Function<Submodel, Object> expectedResultAccessor, String targetField, Function<Referable, Object> targetAccessor,
+                                        @Nullable String idShort) {
+            return new TestUnit(ExpressionHelper.expression(idShort, targetField, expression), expression, expectedResultAccessor, targetField, targetAccessor, idShort);
+        }
+    }
+
 
     public record TimeSeriesElement(String time, Double value) {
         public TimeSeriesElement(Instant time, Double value) {

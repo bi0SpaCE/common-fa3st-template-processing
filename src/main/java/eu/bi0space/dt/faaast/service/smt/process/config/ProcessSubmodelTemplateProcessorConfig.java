@@ -102,6 +102,7 @@ public class ProcessSubmodelTemplateProcessorConfig extends SubmodelTemplateProc
         return Objects.hash(dataCollectionConfig, digitalTaggingConfig, materialFlowConfig, scesConfig, preferredLanguage);
     }
 
+
     public static Builder builder() {
         return new Builder();
     }
@@ -114,29 +115,33 @@ public class ProcessSubmodelTemplateProcessorConfig extends SubmodelTemplateProc
 
         private Builder() {}
 
+
         public Builder dataCollectionConfig(DCOFConfig dataCollectionConfig) {
             this.dataCollectionConfig = dataCollectionConfig;
             return this;
         }
+
 
         public Builder digitalTaggingConfig(DigitalTaggingConfig digitalTaggingConfig) {
             this.digitalTaggingConfig = digitalTaggingConfig;
             return this;
         }
 
+
         public Builder materialFlowConfig(MFTConfig materialFlowConfig) {
             this.materialFlowConfig = materialFlowConfig;
             return this;
         }
+
 
         public Builder scesConfig(SCESConfig scesConfig) {
             this.scesConfig = scesConfig;
             return this;
         }
 
+
         public ProcessSubmodelTemplateProcessorConfig build() {
-            ProcessSubmodelTemplateProcessorConfig config =
-                    new ProcessSubmodelTemplateProcessorConfig();
+            ProcessSubmodelTemplateProcessorConfig config = new ProcessSubmodelTemplateProcessorConfig();
 
             config.setDataCollectionConfig(dataCollectionConfig);
             config.setDigitalTaggingConfig(digitalTaggingConfig);

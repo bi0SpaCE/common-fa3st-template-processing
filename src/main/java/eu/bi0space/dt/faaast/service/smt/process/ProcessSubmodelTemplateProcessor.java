@@ -14,12 +14,30 @@
  */
 package eu.bi0space.dt.faaast.service.smt.process;
 
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_END_ID_SHORT;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_OUTPUT_AMOUNT_ID_SHORT;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_OUTPUT_UNIT_ID_SHORT;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_START_ID_SHORT;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_TAG_ID_SHORT;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_TAG_SEMANTIC_ID;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.ID_PLACEHOLER;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.PROCESS_BATCH_DT_TEMPLATE_SEMANTIC_ID;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.PROCESS_CREATE_BATCH_DT_BATCH_ENDPOINT_ID_SHORT;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.PROCESS_CREATE_BATCH_DT_BATCH_ID_ID_SHORT;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.PROCESS_CREATE_BATCH_DT_END_ID_SHORT;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.PROCESS_CREATE_BATCH_DT_OUTPUT_AMOUNT_ID_SHORT;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.PROCESS_CREATE_BATCH_DT_OUTPUT_UNIT_ID_SHORT;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.PROCESS_CREATE_BATCH_DT_START_ID_SHORT;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.PROCESS_CREATE_BATCH_DT_USER_PROVIDED_PROPERTIES_ID_SHORT;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.PROCESS_QR_BATCH_ID_ID_SHORT;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.PROCESS_QR_QR_CODE_ID_SHORT;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.SMT_BATCH_SEMANTIC_ID;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.google.common.net.MediaType;
 import de.fraunhofer.iosb.ilt.faaast.service.ServiceContext;
-import de.fraunhofer.iosb.ilt.faaast.service.assetconnection.AssetConnectionConfig;
 import de.fraunhofer.iosb.ilt.faaast.service.assetconnection.http.HttpAssetConnectionConfig;
 import de.fraunhofer.iosb.ilt.faaast.service.assetconnection.http.provider.config.AsyncOperationMode;
 import de.fraunhofer.iosb.ilt.faaast.service.assetconnection.http.provider.config.HttpOperationProviderConfig;
@@ -50,7 +68,7 @@ import eu.bi0space.aas.templating.context.EvaluationContextImpl;
 import eu.bi0space.aas.templating.context.scope.TemplateContext;
 import eu.bi0space.aas.templating.exception.EnvironmentCommunicationException;
 import eu.bi0space.aas.templating.exception.MalformedTemplateExpressionException;
-import eu.bi0space.aas.templating.parser.expression.value.Value;
+import eu.bi0space.aas.templating.model.expression.value.Value;
 import eu.bi0space.dt.faaast.service.smt.process.config.ProcessSubmodelTemplateProcessorConfig;
 import eu.bi0space.dt.faaast.service.smt.process.exception.MissingUserInputException;
 import eu.bi0space.dt.faaast.service.smt.process.exception.TemplateException;
@@ -61,26 +79,6 @@ import eu.bi0space.dt.faaast.service.smt.process.model.TracingData;
 import eu.bi0space.dt.faaast.service.smt.process.util.AasEnumHelper;
 import eu.bi0space.dt.faaast.service.smt.process.util.FileExtensionHelper;
 import eu.bi0space.dt.faaast.service.smt.process.util.TemplateHelper;
-import org.apache.commons.lang3.function.TriFunction;
-import org.eclipse.digitaltwin.aas4j.v3.model.AssetAdministrationShell;
-import org.eclipse.digitaltwin.aas4j.v3.model.Blob;
-import org.eclipse.digitaltwin.aas4j.v3.model.DataTypeDefXsd;
-import org.eclipse.digitaltwin.aas4j.v3.model.Environment;
-import org.eclipse.digitaltwin.aas4j.v3.model.File;
-import org.eclipse.digitaltwin.aas4j.v3.model.OperationVariable;
-import org.eclipse.digitaltwin.aas4j.v3.model.Property;
-import org.eclipse.digitaltwin.aas4j.v3.model.Qualifiable;
-import org.eclipse.digitaltwin.aas4j.v3.model.Reference;
-import org.eclipse.digitaltwin.aas4j.v3.model.Submodel;
-import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElement;
-import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultBlob;
-import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultFile;
-import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultOperationVariable;
-import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultProperty;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.BeanUtils;
-
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -93,6 +91,7 @@ import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -104,10 +103,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import org.apache.commons.lang3.function.TriFunction;
 import org.eclipse.digitaltwin.aas4j.v3.model.AbstractLangString;
 import org.eclipse.digitaltwin.aas4j.v3.model.AssetAdministrationShell;
 import org.eclipse.digitaltwin.aas4j.v3.model.Blob;
@@ -117,6 +114,7 @@ import org.eclipse.digitaltwin.aas4j.v3.model.File;
 import org.eclipse.digitaltwin.aas4j.v3.model.OperationVariable;
 import org.eclipse.digitaltwin.aas4j.v3.model.Property;
 import org.eclipse.digitaltwin.aas4j.v3.model.Qualifiable;
+import org.eclipse.digitaltwin.aas4j.v3.model.Referable;
 import org.eclipse.digitaltwin.aas4j.v3.model.Reference;
 import org.eclipse.digitaltwin.aas4j.v3.model.Submodel;
 import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElement;
@@ -127,28 +125,10 @@ import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultFile;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultOperationVariable;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultProperty;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultSubmodelElementCollection;
+import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultSubmodelElementList;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeanUtils;
-
-
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_END_ID_SHORT;
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_OUTPUT_AMOUNT_ID_SHORT;
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_OUTPUT_UNIT_ID_SHORT;
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_START_ID_SHORT;
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_TAG_ID_SHORT;
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_TAG_SEMANTIC_ID;
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.ID_PLACEHOLER;
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.PROCESS_BATCH_DT_TEMPLATE_SEMANTIC_ID;
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.PROCESS_CREATE_BATCH_DT_BATCH_ENDPOINT_ID_SHORT;
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.PROCESS_CREATE_BATCH_DT_BATCH_ID_ID_SHORT;
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.PROCESS_CREATE_BATCH_DT_END_ID_SHORT;
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.PROCESS_CREATE_BATCH_DT_OUTPUT_AMOUNT_ID_SHORT;
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.PROCESS_CREATE_BATCH_DT_OUTPUT_UNIT_ID_SHORT;
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.PROCESS_CREATE_BATCH_DT_START_ID_SHORT;
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.PROCESS_QR_BATCH_ID_ID_SHORT;
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.PROCESS_QR_QR_CODE_ID_SHORT;
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.SMT_BATCH_SEMANTIC_ID;
 
 
 /**
@@ -158,16 +138,11 @@ import static eu.bi0space.dt.faaast.service.smt.process.Constants.SMT_BATCH_SEMA
  */
 public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcessor<ProcessSubmodelTemplateProcessorConfig> {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(SubmodelTemplateProcessor.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(ProcessSubmodelTemplateProcessor.class);
     private static final String REGEX_SUBMODEL_ENDPOINT = String.format("^%s-[0-9]+\\.[0-9]+$", Interface.SUBMODEL.getName());
-    private final Map<String, TriFunction<Submodel, OperationVariable[], OperationVariable[], OperationVariable[]>> OPERATION_HANDLERS_LAMBDA = Map.of(
-            Constants.PROCESS_CREATE_BATCH_DT_ID_SHORT, this::createBatchDTOperation,
-            Constants.PROCESS_QR_ID_SHORT, this::createQrOperation);
-    private final Map<String, Function<Reference, AssetConnectionConfig>> OPERATION_HANDLERS_ASSET = new HashMap<>();
 
     private ConnectionManager connectionManager;
 
-    private CoreConfig coreConfig;
     private ProcessSubmodelTemplateProcessorConfig config;
     private ServiceContext serviceContext;
     private final Map<String, Submodel> submodels = new HashMap<>();
@@ -183,7 +158,6 @@ public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcess
 
     @Override
     public void init(CoreConfig coreConfig, ProcessSubmodelTemplateProcessorConfig config, ServiceContext serviceContext) {
-        this.coreConfig = coreConfig;
         this.config = config;
         this.serviceContext = serviceContext;
         this.connectionManager = new ConnectionManager(serviceContext, config.getDataCollectionConfig(), getOperationImplementations());
@@ -197,7 +171,7 @@ public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcess
     }
 
 
-    private AssetConnectionConfig scesConnection(Reference reference) {
+    private HttpAssetConnectionConfig scesConnection(Reference reference) {
         try {
             return HttpAssetConnectionConfig.builder()
                     .baseUrl(config.getScesConfig().endpoint())
@@ -312,11 +286,15 @@ public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcess
 
 
     private <T extends SubmodelElement> Optional<T> getOptionalElement(String idShort, List<? extends SubmodelElement> elements, Class<T> type) {
-        return elements.stream()
-                .filter(x -> Objects.equals(x.getIdShort(), idShort))
-                .filter(type::isInstance)
-                .map(type::cast)
-                .findFirst();
+        for (SubmodelElement x: elements) {
+            if (Objects.equals(x.getIdShort(), idShort)) {
+                if (type.isInstance(x)) {
+                    T obj = type.cast(x);
+                    return Optional.of(obj);
+                }
+            }
+        }
+        return Optional.empty();
     }
 
 
@@ -384,10 +362,10 @@ public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcess
         String batchId = getMandatoryProperty(PROCESS_CREATE_BATCH_DT_BATCH_ID_ID_SHORT, DataTypeDefXsd.STRING, input).getValue();
         Instant start = parseDateTime(getMandatoryProperty(PROCESS_CREATE_BATCH_DT_START_ID_SHORT, DataTypeDefXsd.DATE_TIME, input).getValue());
         Instant end = parseDateTime(getMandatoryProperty(PROCESS_CREATE_BATCH_DT_END_ID_SHORT, DataTypeDefXsd.DATE_TIME, input).getValue());
-        Double outputAmount = Double.valueOf(getMandatoryProperty(PROCESS_CREATE_BATCH_DT_OUTPUT_AMOUNT_ID_SHORT, DataTypeDefXsd.DOUBLE, input).getValue());
+        double outputAmount = Double.parseDouble(getMandatoryProperty(PROCESS_CREATE_BATCH_DT_OUTPUT_AMOUNT_ID_SHORT, DataTypeDefXsd.DOUBLE, input).getValue());
         String outputUnit = getMandatoryProperty(PROCESS_CREATE_BATCH_DT_OUTPUT_UNIT_ID_SHORT, DataTypeDefXsd.STRING, input).getValue();
         Map<Reference, String> userProvidedPropertyValues = userProvidedPropertiesFromAas(
-                getMandatoryElement(PROCESS_CREATE_BATCH_DT_USER_PROVIDED_PROPERTIES_ID_SHORT, input, SubmodelElementList.class));
+                getMandatoryElement(PROCESS_CREATE_BATCH_DT_USER_PROVIDED_PROPERTIES_ID_SHORT, input, DefaultSubmodelElementList.class));
         SubmodelElementList parameterUserProvidedProperty = getMandatoryElement(PROCESS_CREATE_BATCH_DT_USER_PROVIDED_PROPERTIES_ID_SHORT, inoutput, SubmodelElementList.class);
         try {
             Environment template = instantiateBatchTemplate(process.getId(), start, end, outputAmount, outputUnit, userProvidedPropertyValues);
@@ -413,7 +391,7 @@ public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcess
             throw e;
         }
         catch (AmbiguousElementException | DeserializationException | ResourceNotFoundException e) {
-            throw new RuntimeException(String.format("Failed to create batch (processId: %s, reason: error instantiating batch template,
+            throw new RuntimeException(String.format("Failed to create batch (processId: %s, reason: error instantiating batch template",
                     process.getId()), e);
         }
         catch (PersistenceException e) {
@@ -467,18 +445,17 @@ public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcess
         return list.getValue().stream()
                 .filter(Objects::nonNull)
                 .map(x -> {
-                    if (!SubmodelElementCollection.class.isInstance(x)) {
+                    if (!(x instanceof SubmodelElementCollection collection)) {
                         throw new IllegalArgumentException(String.format(
                                 "unsupported format for user-provided property (expected: SubmodelElementCollection, actual: %s)",
                                 x.getClass()));
                     }
-                    SubmodelElementCollection collection = SubmodelElementCollection.class.cast(x);
                     Property reference = getMandatoryProperty(Constants.PROCESS_CREATE_BATCH_DT_USER_PROVIDED_PROPERTIES_REFERENCE_ID_SHORT, DataTypeDefXsd.STRING,
                             collection.getValue());
                     Property value = getMandatoryProperty(Constants.PROCESS_CREATE_BATCH_DT_USER_PROVIDED_PROPERTIES_VALUE_ID_SHORT, DataTypeDefXsd.STRING, collection.getValue());
                     return Map.entry(ReferenceHelper.parse(reference.getValue()), value.getValue());
                 })
-                .collect(Collectors.toMap(x -> x.getKey(), x -> x.getValue()));
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
 
@@ -557,7 +534,7 @@ public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcess
             String payload = "{\"batchId\":\"" + batchId + "\"}";
 
             try (OutputStream os = connection.getOutputStream()) {
-                os.write(payload.getBytes("UTF-8"));
+                os.write(payload.getBytes(StandardCharsets.UTF_8));
             }
 
             int responseCode = connection.getResponseCode();
@@ -649,15 +626,16 @@ public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcess
         EnvironmentHelper.resolve(ReferenceBuilder.forSubmodel(batchSubmodel.getId(), BATCH_OUTPUT_UNIT_ID_SHORT), batchSubmodel, Property.class)
                 .setValue(outputUnit);
         // TODO batchSubmodel was null, is it allowed to just pass the batchSubmodel in this stage?
-        return instantiateTemplate(processSubmodel, batchSubmodel, template, start, end);
+        return instantiateTemplate(processSubmodel, batchSubmodel, template, start, end, userProvidedPropertyValues);
     }
 
+
     private Environment instantiateTemplate(Submodel processSubmodel,
-            Submodel batchSubmodel,
-            Environment template,
-            Instant batchStart,
-            Instant batchEnd,
-            Map<Reference, String> userProvidedPropertyValues)
+                                            Submodel batchSubmodel,
+                                            Environment template,
+                                            Instant batchStart,
+                                            Instant batchEnd,
+                                            Map<Reference, String> userProvidedPropertyValues)
             throws AmbiguousElementException, DeserializationException {
         if (Objects.isNull(template)
                 || template.getSubmodels().isEmpty()
@@ -684,19 +662,19 @@ public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcess
         Map<Reference, Property> resolvedActualUserProvidedProperties;
         try {
             resolvedActualUserProvidedProperties = EnvironmentHelper.resolve(userProvidedPropertyValues.keySet(), template, Property.class);
-        } catch (ResourceNotFoundException e) {
+        }
+        catch (ResourceNotFoundException e) {
             throw new TemplateException("user-provided property not found", e);
         }
-        resolvedActualUserProvidedProperties.entrySet().stream()
-                .forEach(provided -> {
-                    if (definedUserProvidedProperties.stream().noneMatch(defined -> defined == provided.getValue())) {
-                        throw new TemplateException(String.format(
-                                "user-provided property not found (idShort: %s, value: %s)",
-                                provided.getValue().getIdShort(),
-                                provided.getValue().getValue()));
-                    }
-                    provided.getValue().setValue(userProvidedPropertyValues.get(provided.getKey()));
-                });
+        resolvedActualUserProvidedProperties.forEach((reference, property) -> {
+            if (definedUserProvidedProperties.stream().noneMatch(defined -> defined == property)) {
+                throw new TemplateException(String.format(
+                        "user-provided property not found (idShort: %s, value: %s)",
+                        property.getIdShort(),
+                        property.getValue()));
+            }
+            property.setValue(userProvidedPropertyValues.get(reference));
+        });
         // check if any required parameter is not provided
         List<Property> missingRequiredUserProvidedProperties = definedUserProvidedProperties.stream()
                 .filter(x -> StringHelper.isBlank(x.getValue()))
@@ -739,8 +717,12 @@ public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcess
                             if (qualifiable instanceof Submodel oldSubmodel && valueSubmodelElement instanceof Submodel newSubmodel) {
                                 updateSubmodelId(template, oldSubmodel.getId(), newSubmodel.getId());
                             }
-                            // TODO this will replace the idShort in any case. is this desired?
+                            // TODO this will NOT replace the idShort in any case. is this desired?
+                            String idShortOld = qualifiable instanceof Referable r ? r.getIdShort() : null;
                             BeanUtils.copyProperties(valueSubmodelElement, qualifiable);
+                            if (idShortOld != null) {
+                                ((Referable) qualifiable).setIdShort(idShortOld);
+                            }
                         }
                         else {
                             TemplateHelper.setValue(qualifiable, fieldName, value.value(), template);
@@ -782,7 +764,7 @@ public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcess
 
     private static void updateSubmodelId(Environment environment, String oldSubmodelId, String newSubmodelId) {
         // TODO should all appearances be replaced, e.g., in semanticId?
-        environment.getAssetAdministrationShells().stream()
+        environment.getAssetAdministrationShells()
                 .forEach(aas -> {
                     Reference oldSubmodelRef = ReferenceBuilder.forSubmodel(oldSubmodelId);
                     Reference newSubmodelRef = ReferenceBuilder.forSubmodel(newSubmodelId);

@@ -14,6 +14,8 @@
  */
 package eu.bi0space.dt.faaast.service.smt.process;
 
+import static java.util.Optional.ofNullable;
+
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -24,13 +26,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.module.SimpleModule;
 import de.fraunhofer.iosb.ilt.faaast.service.util.EncodingHelper;
 import de.fraunhofer.iosb.ilt.faaast.service.util.StringHelper;
-import eu.bi0space.aas.templating.parser.expression.value.DateTimeValue;
-import eu.bi0space.aas.templating.parser.expression.value.TimeSeriesValue;
-import eu.bi0space.aas.templating.parser.expression.value.Value;
+import eu.bi0space.aas.templating.model.expression.value.DateTimeValue;
+import eu.bi0space.aas.templating.model.expression.value.TimeSeriesValue;
+import eu.bi0space.aas.templating.model.expression.value.Value;
 import eu.bi0space.dt.faaast.service.smt.process.config.DCOFConfig;
-import org.eclipse.digitaltwin.aas4j.v3.model.OperationVariable;
-import org.eclipse.digitaltwin.aas4j.v3.model.Property;
-
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -45,8 +44,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-
-import static java.util.Optional.ofNullable;
+import org.eclipse.digitaltwin.aas4j.v3.model.OperationVariable;
+import org.eclipse.digitaltwin.aas4j.v3.model.Property;
 
 
 /**
@@ -66,6 +65,7 @@ public class CachedSensorDataProvider {
         this.end = end;
         this.config = config;
     }
+
 
     /**
      * Gets a cached provider to fetch sensor data from DCOF.
@@ -93,6 +93,7 @@ public class CachedSensorDataProvider {
         };
     }
 
+
     private static String getSensorId(OperationVariable[] x) {
         if (x.length != 1) {
             throw new IllegalArgumentException(String.format("invalid number of arguments (expected: 1, actual: %d)", x.length));
@@ -110,12 +111,14 @@ public class CachedSensorDataProvider {
         return ((Property) input.getValue()).getValue();
     }
 
+
     private Map<Instant, Double> getSensorData(String sensorID) {
         if (!sensorData.containsKey(sensorID)) {
             sensorData.put(sensorID, fetchSensorData(sensorID));
         }
         return sensorData.get(sensorID);
     }
+
 
     private Map<Instant, Double> fetchSensorData(String sensorId) {
         URI uri = URI.create(String.format("%s/measurements?sensor=%s&start=%s&end=%s",
@@ -152,6 +155,7 @@ public class CachedSensorDataProvider {
             throw new RuntimeException(String.format("failed to read sensor data (uri: %s, sensorID: %s)", uri, sensorId), e);
         }
     }
+
 
     private String stripRight(String s, String suffix) {
         return s.endsWith(suffix) ? s.substring(0, s.length() - 1) : s;

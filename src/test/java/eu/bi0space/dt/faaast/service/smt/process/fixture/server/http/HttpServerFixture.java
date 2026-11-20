@@ -1,9 +1,21 @@
+/*
+ * Copyright (c) 2024 Fraunhofer IOSB, eine rechtlich nicht selbstaendige
+ * Einrichtung der Fraunhofer-Gesellschaft zur Foerderung der angewandten
+ * Forschung e.V.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ * http://www.apache.org/licenses/LICENSE-2.0
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package eu.bi0space.dt.faaast.service.smt.process.fixture.server.http;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
-import org.junit.rules.ExternalResource;
-
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.URI;
@@ -16,6 +28,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
+import org.junit.rules.ExternalResource;
 
 
 /**
@@ -40,6 +53,7 @@ public class HttpServerFixture extends ExternalResource {
         server.start();
     }
 
+
     /**
      * Registers endpoints before the server starts.
      * Override this method in specialized fixtures.
@@ -47,6 +61,7 @@ public class HttpServerFixture extends ExternalResource {
     protected void configureEndpoints() {
         // No default endpoints.
     }
+
 
     @Override
     protected void after() {
@@ -61,6 +76,7 @@ public class HttpServerFixture extends ExternalResource {
         responses.clear();
     }
 
+
     public URI baseUri() {
         if (server == null) {
             throw new IllegalStateException("Fixture is not running");
@@ -69,28 +85,31 @@ public class HttpServerFixture extends ExternalResource {
                 "http://127.0.0.1:" + server.getAddress().getPort() + "/");
     }
 
+
     public URI uri(String path) {
         return baseUri().resolve(path);
     }
 
+
     public HttpServerFixture stub(
-            String method,
-            String path,
-            int status,
-            String contentType,
-            String body) {
+                                  String method,
+                                  String path,
+                                  int status,
+                                  String contentType,
+                                  String body) {
 
         return stub(method, path, status,
                 Map.of("Content-Type", contentType), body);
     }
 
+
     public HttpServerFixture stub(
-            String method,
-            String path,
-            Map<String, String> queryParams,
-            int status,
-            String contentType,
-            String body) {
+                                  String method,
+                                  String path,
+                                  Map<String, String> queryParams,
+                                  int status,
+                                  String contentType,
+                                  String body) {
 
         if (!path.startsWith("/") || path.contains("?") || path.contains("#")) {
             throw new IllegalArgumentException(
@@ -110,12 +129,13 @@ public class HttpServerFixture extends ExternalResource {
         return this;
     }
 
+
     public HttpServerFixture stub(
-            String method,
-            String path,
-            int status,
-            Map<String, String> headers,
-            String body) {
+                                  String method,
+                                  String path,
+                                  int status,
+                                  Map<String, String> headers,
+                                  String body) {
 
         if (!path.startsWith("/") || path.contains("?") || path.contains("#")) {
             throw new IllegalArgumentException(
@@ -128,13 +148,13 @@ public class HttpServerFixture extends ExternalResource {
         return this;
     }
 
+
     private void handle(HttpExchange exchange) throws IOException {
         try (exchange) {
             String method = exchange.getRequestMethod();
             String path = exchange.getRequestURI().getPath();
 
-            Map<String, String> query =
-                    parseQuery(exchange.getRequestURI().getRawQuery());
+            Map<String, String> query = parseQuery(exchange.getRequestURI().getRawQuery());
 
             Response response = responses.get(new Route(method, path, query));
 
@@ -167,6 +187,7 @@ public class HttpServerFixture extends ExternalResource {
         }
     }
 
+
     private static Map<String, String> parseQuery(String rawQuery) {
         Map<String, String> result = new HashMap<>();
 
@@ -192,6 +213,7 @@ public class HttpServerFixture extends ExternalResource {
         return result;
     }
 
+
     private record Route(
             String method,
             String path,
@@ -213,8 +235,7 @@ public class HttpServerFixture extends ExternalResource {
 
 
     private record Response(
-            int status,
-            Map<String, String> headers,
-            String body) {
-    }
+                            int status,
+                            Map<String, String> headers,
+                            String body) {}
 }

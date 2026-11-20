@@ -101,6 +101,7 @@ public class Constants {
     public static final String BATCH_END_ID_SHORT = "End";
     public static final String BATCH_OUTPUT_UNIT_ID_SHORT = "OutputUnit";
     public static final String BATCH_OUTPUT_AMOUNT_ID_SHORT = "OutputAmount";
+    public static final String BATCH_USER_PROVIDED_PROPERTIES_ID_SHORT = "UserProvidedProperties";
     public static final String BATCH_TAG_ID_SHORT = "Tag";
     public static final String BATCH_DPP_ID_SHORT = "DPP";
     public static final String BATCH_CREATE_DPP_ID_SHORT = "CreateDPP";

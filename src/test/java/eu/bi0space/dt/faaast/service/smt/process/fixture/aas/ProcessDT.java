@@ -1,7 +1,22 @@
+/*
+ * Copyright (c) 2024 Fraunhofer IOSB, eine rechtlich nicht selbstaendige
+ * Einrichtung der Fraunhofer-Gesellschaft zur Foerderung der angewandten
+ * Forschung e.V.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ * http://www.apache.org/licenses/LICENSE-2.0
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package eu.bi0space.dt.faaast.service.smt.process.fixture.aas;
 
 import de.fraunhofer.iosb.ilt.faaast.service.model.serialization.DataFormat;
 import eu.bi0space.dt.faaast.service.smt.process.Constants;
+import java.util.Arrays;
 import org.eclipse.digitaltwin.aas4j.v3.model.Blob;
 import org.eclipse.digitaltwin.aas4j.v3.model.Reference;
 import org.eclipse.digitaltwin.aas4j.v3.model.Submodel;
@@ -9,8 +24,6 @@ import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElementCollection;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultBlob;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultSubmodel;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultSubmodelElementCollection;
-
-import java.util.Arrays;
 
 
 public class ProcessDT extends AasFixture {
@@ -26,6 +39,7 @@ public class ProcessDT extends AasFixture {
                 .build();
     }
 
+
     private static Blob template(Reference semanticId, byte[] value) {
         return new DefaultBlob.Builder()
                 .idShort(randomIdShort())
@@ -34,6 +48,7 @@ public class ProcessDT extends AasFixture {
                 .value(value)
                 .build();
     }
+
 
     private static SubmodelElementCollection services(String... serviceIdShorts) {
         return new DefaultSubmodelElementCollection.Builder()
