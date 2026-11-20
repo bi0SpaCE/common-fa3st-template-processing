@@ -15,8 +15,8 @@
 package eu.bi0space.dt.faaast.service.smt.process.converter;
 
 import de.fraunhofer.iosb.ilt.faaast.service.util.StringHelper;
+import eu.bi0space.dt.faaast.service.smt.process.util.AasEnumHelper;
 import java.util.Set;
-import org.eclipse.digitaltwin.aas4j.v3.dataformat.core.internal.deserialization.EnumDeserializer;
 import org.eclipse.digitaltwin.aas4j.v3.dataformat.core.internal.util.ReflectionHelper;
 import org.springframework.core.convert.TypeDescriptor;
 import org.springframework.core.convert.converter.ConditionalGenericConverter;
@@ -44,18 +44,9 @@ public class StringToEnumConverter implements ConditionalGenericConverter {
         }
         Class<? extends Enum> enumType = target.getObjectType().asSubclass(Enum.class);
         if (ReflectionHelper.ENUMS.contains(enumType)) {
-            return Enum.valueOf(enumType, normalizeAasEnumName(value.toString()));
+            return Enum.valueOf(enumType, AasEnumHelper.deserializeEnumName(value.toString()));
         }
         return Enum.valueOf((Class) target.getObjectType(), value.toString());
     }
 
-
-    private static String normalizeAasEnumName(String value) {
-        String temp = value;
-        if (temp.startsWith("xs:")) {
-            temp = temp.substring(3);
-            temp = temp.substring(0, 1).toUpperCase() + temp.substring(1);
-        }
-        return EnumDeserializer.deserializeEnumName(temp);
-    }
 }

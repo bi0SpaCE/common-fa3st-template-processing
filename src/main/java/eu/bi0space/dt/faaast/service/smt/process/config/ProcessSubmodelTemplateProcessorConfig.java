@@ -28,6 +28,7 @@ public class ProcessSubmodelTemplateProcessorConfig extends SubmodelTemplateProc
     private DigitalTaggingConfig digitalTaggingConfig;
     private MFTConfig materialFlowConfig;
     private SCESConfig scesConfig;
+    private String preferredLanguage;
 
     public DCOFConfig getDataCollectionConfig() {
         return dataCollectionConfig;
@@ -69,6 +70,16 @@ public class ProcessSubmodelTemplateProcessorConfig extends SubmodelTemplateProc
     }
 
 
+    public String getPreferredLanguage() {
+        return preferredLanguage;
+    }
+
+
+    public void setPreferredLanguage(String preferredLanguage) {
+        this.preferredLanguage = preferredLanguage;
+    }
+
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -78,16 +89,17 @@ public class ProcessSubmodelTemplateProcessorConfig extends SubmodelTemplateProc
             return false;
         }
         ProcessSubmodelTemplateProcessorConfig other = (ProcessSubmodelTemplateProcessorConfig) o;
-        return Objects.equals(getDataCollectionConfig(), other.getDataCollectionConfig())
-                && Objects.equals(getDigitalTaggingConfig(), other.getDigitalTaggingConfig())
-                && Objects.equals(getMaterialFlowConfig(), other.getMaterialFlowConfig())
-                && Objects.equals(getScesConfig(), other.getScesConfig());
+        return Objects.equals(dataCollectionConfig, other.dataCollectionConfig)
+                && Objects.equals(digitalTaggingConfig, other.digitalTaggingConfig)
+                && Objects.equals(materialFlowConfig, other.materialFlowConfig)
+                && Objects.equals(scesConfig, other.scesConfig)
+                && Objects.equals(preferredLanguage, other.preferredLanguage);
     }
 
 
     @Override
     public int hashCode() {
-        return Objects.hash(getDataCollectionConfig(), getDigitalTaggingConfig(), getMaterialFlowConfig(), getScesConfig());
+        return Objects.hash(dataCollectionConfig, digitalTaggingConfig, materialFlowConfig, scesConfig, preferredLanguage);
     }
 
     public static Builder builder() {

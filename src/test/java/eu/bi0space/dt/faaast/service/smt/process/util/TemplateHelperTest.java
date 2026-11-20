@@ -41,6 +41,7 @@ import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultSubmodelElementList;
 import org.junit.Assert;
 import org.junit.Test;
 
+
 public class TemplateHelperTest {
 
     @Test
@@ -79,7 +80,7 @@ public class TemplateHelperTest {
                         .text("foo")
                         .language("en")
                         .build());
-        for (var langStringType : differentLangStringTypes) {
+        for (var langStringType: differentLangStringTypes) {
             assertSetValue(
                     property,
                     "description[0]",
@@ -102,6 +103,7 @@ public class TemplateHelperTest {
                         .toList()));
     }
 
+
     @Test
     public void testSetValueValueTypeFromString() {
         assertSetValue(
@@ -112,6 +114,7 @@ public class TemplateHelperTest {
                 "xs:double",
                 x -> x.setValueType(DataTypeDefXsd.DOUBLE));
     }
+
 
     @Test
     public void testSetValueModellingKindFromString() {
@@ -124,6 +127,7 @@ public class TemplateHelperTest {
                 x -> x.setKind(ModellingKind.INSTANCE));
     }
 
+
     @Test
     public void testSetValueQualifierKindFromString() {
         assertSetValue(
@@ -134,9 +138,9 @@ public class TemplateHelperTest {
                         .build(),
                 "qualifiers[0].kind",
                 "ConceptQualifier",
-                x -> x.getQualifiers().getFirst().setKind(QualifierKind.CONCEPT_QUALIFIER)
-        );
+                x -> x.getQualifiers().getFirst().setKind(QualifierKind.CONCEPT_QUALIFIER));
     }
+
 
     @Test
     public void testSetValueSemanticIdFromString() {
@@ -147,6 +151,7 @@ public class TemplateHelperTest {
                 value,
                 x -> x.setSemanticId(ReferenceHelper.parse(value)));
     }
+
 
     @Test
     public void testSetValueSemanticIdFromConceptDescription() {
@@ -163,6 +168,7 @@ public class TemplateHelperTest {
                 x -> x.setSemanticId(ReferenceBuilder.forConceptDescription("http://example.com/concept-description/1")));
     }
 
+
     @Test
     public void testSetValueSupplementalSemanticIdsFromStringList() {
         List<String> value = List.of(
@@ -174,6 +180,7 @@ public class TemplateHelperTest {
                 value,
                 x -> x.setSupplementalSemanticIds(value.stream().map(ReferenceHelper::parse).toList()));
     }
+
 
     @Test
     public void testSetValueListOrderRelevantFromString() {
@@ -187,12 +194,13 @@ public class TemplateHelperTest {
                 x -> x.setOrderRelevant(true));
     }
 
+
     private static <T extends Referable> void assertSetValue(
-            T aasElement,
-            String attribute,
-            Object newValue,
-            Environment environment,
-            Consumer<T> modifyExpected) {
+                                                             T aasElement,
+                                                             String attribute,
+                                                             Object newValue,
+                                                             Environment environment,
+                                                             Consumer<T> modifyExpected) {
         T expected = DeepCopyHelper.deepCopy(aasElement);
         modifyExpected.accept(expected);
         T actual = DeepCopyHelper.deepCopy(aasElement);
@@ -200,11 +208,12 @@ public class TemplateHelperTest {
         Assert.assertEquals(expected, actual);
     }
 
+
     private static <T extends Referable> void assertSetValue(
-            T aasElement,
-            String attribute,
-            Object newValue,
-            Consumer<T> modifyExpected) {
+                                                             T aasElement,
+                                                             String attribute,
+                                                             Object newValue,
+                                                             Consumer<T> modifyExpected) {
         assertSetValue(aasElement, attribute, newValue, null, modifyExpected);
     }
 }

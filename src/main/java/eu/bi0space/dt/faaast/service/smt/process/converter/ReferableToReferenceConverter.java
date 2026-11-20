@@ -25,6 +25,7 @@ import org.springframework.core.convert.TypeDescriptor;
 import org.springframework.core.convert.converter.ConditionalGenericConverter;
 import org.springframework.core.convert.converter.GenericConverter;
 
+
 public class ReferableToReferenceConverter implements ConditionalGenericConverter {
 
     private final Environment environment;
@@ -33,22 +34,26 @@ public class ReferableToReferenceConverter implements ConditionalGenericConverte
         this.environment = environment;
     }
 
+
     @Override
     public Set<GenericConverter.ConvertiblePair> getConvertibleTypes() {
         return Set.of(new GenericConverter.ConvertiblePair(Referable.class, Reference.class));
     }
+
 
     @Override
     public boolean matches(TypeDescriptor source, TypeDescriptor target) {
         return Referable.class.isAssignableFrom(source.getObjectType()) && Reference.class.isAssignableFrom(target.getObjectType());
     }
 
+
     @Override
     public Object convert(Object value, TypeDescriptor source, TypeDescriptor target) {
         Referable referable = Referable.class.cast(value);
         try {
             return EnvironmentHelper.asReference(referable, environment);
-        } catch (AmbiguousElementException e) {
+        }
+        catch (AmbiguousElementException e) {
             throw new ConversionException(String.format("unable to cast value from submodel element to reference (idShort: %s)", referable.getIdShort()), e);
         }
     }

@@ -19,9 +19,9 @@
             <organization>Fraunhofer IOSB</organization>
             <organizationUrl>https://www.iosb.fraunhofer.de</organizationUrl>
         </developer>
-    </developers> 
+    </developers>
     <properties>
-        <checkstyle.version>12.3.1</checkstyle.version>
+        <checkstyle.version>14.4.0</checkstyle.version>
         <commons.beanutils.version>1.9.4</commons.beanutils.version>
         <dpp.templating.engine.version>1.0.0-SNAPSHOT</dpp.templating.engine.version>
         <faaast-service.version>1.4.0-SNAPSHOT</faaast-service.version>
@@ -146,12 +146,12 @@
         </dependency>
         <dependency>
             <groupId>org.springframework</groupId>
-            <artifactId>spring-core</artifactId>
+            <artifactId>spring-beans</artifactId>
             <version>${spring.version}</version>
         </dependency>
         <dependency>
             <groupId>org.springframework</groupId>
-            <artifactId>spring-beans</artifactId>
+            <artifactId>spring-core</artifactId>
             <version>${spring.version}</version>
         </dependency>
     </dependencies>
@@ -284,10 +284,10 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-checkstyle-plugin</artifactId>
             </plugin>-->
-            <!--            <plugin>
+            <plugin>
                 <groupId>com.diffplug.spotless</groupId>
                 <artifactId>spotless-maven-plugin</artifactId>
-            </plugin>-->
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>
