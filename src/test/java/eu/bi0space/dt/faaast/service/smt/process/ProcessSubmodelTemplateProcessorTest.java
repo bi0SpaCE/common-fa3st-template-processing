@@ -14,12 +14,6 @@
  */
 package eu.bi0space.dt.faaast.service.smt.process;
 
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.FIELD_IDENTIFIABLE_ID;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import de.fraunhofer.iosb.ilt.faaast.service.ServiceContext;
@@ -27,7 +21,6 @@ import de.fraunhofer.iosb.ilt.faaast.service.assetconnection.AssetConnectionExce
 import de.fraunhofer.iosb.ilt.faaast.service.config.CoreConfig;
 import de.fraunhofer.iosb.ilt.faaast.service.dataformat.SerializationException;
 import de.fraunhofer.iosb.ilt.faaast.service.exception.ConfigurationException;
-import de.fraunhofer.iosb.ilt.faaast.service.exception.ConfigurationInitializationException;
 import de.fraunhofer.iosb.ilt.faaast.service.exception.EndpointException;
 import de.fraunhofer.iosb.ilt.faaast.service.model.api.modifier.QueryModifier;
 import de.fraunhofer.iosb.ilt.faaast.service.model.api.paging.Page;
@@ -48,6 +41,22 @@ import eu.bi0space.dt.faaast.service.smt.process.fixture.faaast.persistence.Pers
 import eu.bi0space.dt.faaast.service.smt.process.fixture.server.http.service.DCOFHttpServerFixture;
 import eu.bi0space.dt.faaast.service.smt.process.fixture.server.http.service.TimeSeriesElement;
 import eu.bi0space.dt.faaast.service.smt.process.helper.ExpressionHelper;
+import org.eclipse.digitaltwin.aas4j.v3.model.AssetAdministrationShell;
+import org.eclipse.digitaltwin.aas4j.v3.model.OperationVariable;
+import org.eclipse.digitaltwin.aas4j.v3.model.Property;
+import org.eclipse.digitaltwin.aas4j.v3.model.Referable;
+import org.eclipse.digitaltwin.aas4j.v3.model.Reference;
+import org.eclipse.digitaltwin.aas4j.v3.model.Submodel;
+import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElement;
+import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElementCollection;
+import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElementList;
+import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultSubmodel;
+import org.junit.Ignore;
+import org.junit.Rule;
+import org.junit.Test;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -65,21 +74,12 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Function;
 import javax.annotation.Nullable;
-import org.eclipse.digitaltwin.aas4j.v3.model.AssetAdministrationShell;
-import org.eclipse.digitaltwin.aas4j.v3.model.OperationVariable;
-import org.eclipse.digitaltwin.aas4j.v3.model.Property;
-import org.eclipse.digitaltwin.aas4j.v3.model.Referable;
-import org.eclipse.digitaltwin.aas4j.v3.model.Reference;
-import org.eclipse.digitaltwin.aas4j.v3.model.Submodel;
-import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElement;
-import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElementCollection;
-import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElementList;
-import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultSubmodel;
-import org.junit.Ignore;
-import org.junit.Rule;
-import org.junit.Test;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.FIELD_IDENTIFIABLE_ID;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
 
 public class ProcessSubmodelTemplateProcessorTest {
@@ -135,14 +135,12 @@ public class ProcessSubmodelTemplateProcessorTest {
         assertIdentifierExpression(environment.savedSubmodels());
     }
 
-
     @Ignore("TODO")
     @Test
     public void testOperationFailsUserInputRequired() {
         // TODO use a batch DT template with required user-provided properties, invoke the operation
         // and assert that it throws and reports the missing properties via the inoutput variables
     }
-
 
     @Test
     public void testFixture() throws Exception {
@@ -157,12 +155,10 @@ public class ProcessSubmodelTemplateProcessorTest {
         }
     }
 
-
     private void stubSensorData(Instant start, Instant end) throws JsonProcessingException {
         List<TimeSeriesElement> measurements = List.of(new TimeSeriesElement(Instant.now(), SENSOR_MEASUREMENT));
         dcofHttp.doReturnSensorData(SENSOR_ID, toIso(start), toIso(end), measurements);
     }
-
 
     private static List<TestUnit> templatingTestCases() {
         return List.of(
@@ -178,12 +174,8 @@ public class ProcessSubmodelTemplateProcessorTest {
                         ProcessSubmodelTemplateProcessorTest::lastTimeSeriesValue,
                         TIME_SERIES_ID_SHORT),
 
-                // TODO how can i index a submodelElementList? "(reference: [ModelRef](SubmodelElement)0)" does not work.
-                // TestUnit.property(ExpressionHelper.serviceCall(Constants.SERVICE_SENSOR_NAME, Map.of(), List.of("[0]")), "42", "idShort", Referable::getIdShort),
-
-                // TODO wait for SCES support
-                // TestUnit.property(ExpressionHelper.serviceCall(Constants.PROCESS_SCES_OPERATION_ID_SHORT, Map.of(), List.of("co2")), "42.0", "value",
-                // x -> ((Property) x).getValue()),
+                TestUnit.property(String.format("MAX(%s)", ExpressionHelper.serviceCall(Constants.SERVICE_SENSOR_NAME, Map.of("id", SENSOR_ID))), "42.0", "value",
+                        x -> ((Property) x).getValue()),
 
                 TestUnit.property(
                         ExpressionHelper.reference("this", List.of(Constants.BATCH_START_ID_SHORT)),
@@ -196,12 +188,10 @@ public class ProcessSubmodelTemplateProcessorTest {
                         REPLACE_TARGET_ID_SHORT));
     }
 
-
     private static Object lastTimeSeriesValue(Referable timeSeries) {
         var measurement = (SubmodelElementCollection) ((SubmodelElementList) timeSeries).getValue().getFirst();
         return ((Property) measurement.getValue().getLast()).getValue();
     }
-
 
     private static BatchTemplate buildBatchTemplate(List<TestUnit> tests) throws SerializationException {
         DefaultSubmodel.Builder batchDTTemplateBuilder = BatchDT.batchDTTemplateBuilder();
@@ -212,14 +202,12 @@ public class ProcessSubmodelTemplateProcessorTest {
                 BatchDT.serialize(batchDTTemplate, submodelWithIdentifierExpression()));
     }
 
-
     private static Submodel submodelWithIdentifierExpression() {
         return BatchDT.attachQualifier(
                 new DefaultSubmodel.Builder().id(ADDITIONAL_SUBMODEL_ID).build(),
                 FIELD_IDENTIFIABLE_ID,
                 ADDITIONAL_SUBMODEL_ID_EXPRESSION);
     }
-
 
     private static ProcessSubmodelTemplateProcessorConfig processorConfig(URI dcofEndpoint) {
         return ProcessSubmodelTemplateProcessorConfig.builder()
@@ -233,7 +221,6 @@ public class ProcessSubmodelTemplateProcessorTest {
                 .build();
     }
 
-
     private static void assertCreateBatchOperationResult(OperationVariable[] operationResult, String expectedBatchDTIdentifier) {
         assertEquals(1, operationResult.length);
 
@@ -243,7 +230,6 @@ public class ProcessSubmodelTemplateProcessorTest {
                 EncodingHelper.base64UrlDecode(Arrays.stream(batchEndpoint.getValue().split("/")).toList().getLast()));
     }
 
-
     private static void assertPersistedBatchEnvironment(ProcessingEnvironment environment) {
         // one AAS for the batch DT environment and one for the process DT the batch DT is attached to
         assertEquals(2, environment.savedShells().size());
@@ -251,11 +237,9 @@ public class ProcessSubmodelTemplateProcessorTest {
         assertEquals(2, environment.savedSubmodels().size());
     }
 
-
     private static void assertExpressionResults(Submodel batchDT, List<TestUnit> tests) {
         tests.forEach(test -> assertExpressionResult(batchDT, test));
     }
-
 
     private static void assertExpressionResult(Submodel batchDT, TestUnit test) {
         Object expectedResult = test.expectedResultAccessor().apply(batchDT);
@@ -271,7 +255,6 @@ public class ProcessSubmodelTemplateProcessorTest {
                         expectedResult))));
     }
 
-
     private static void assertIdentifierExpression(List<Submodel> persistedSubmodels) {
         Submodel additionalSubmodel = persistedSubmodels.stream()
                 .filter(submodel -> Objects.isNull(submodel.getSemanticId()))
@@ -280,12 +263,11 @@ public class ProcessSubmodelTemplateProcessorTest {
         assertEquals(ADDITIONAL_SUBMODEL_EXPECTED_ID, additionalSubmodel.getId());
     }
 
-
     private void assertMeasurementsResponse(HttpClient client, String start, String end, List<TimeSeriesElement> measurements)
             throws IOException, InterruptedException {
         HttpResponse<String> response = client.send(
                 HttpRequest.newBuilder(dcofHttp.uri(String.format("/measurements?sensor=%s&start=%s&end=%s",
-                        EncodingHelper.urlEncode(SENSOR_ID), start, end)))
+                                EncodingHelper.urlEncode(SENSOR_ID), start, end)))
                         .GET()
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
@@ -293,7 +275,6 @@ public class ProcessSubmodelTemplateProcessorTest {
         assertEquals(200, response.statusCode());
         assertEquals(new ObjectMapper().writeValueAsString(measurements), response.body());
     }
-
 
     private void assertHealthResponse(HttpClient client) throws IOException, InterruptedException {
         HttpResponse<String> response = client.send(
@@ -306,11 +287,9 @@ public class ProcessSubmodelTemplateProcessorTest {
         assertEquals("{\"status\":\"ok\"}", response.body());
     }
 
-
     private static String toIso(Instant instant) {
         return DateTimeFormatter.ISO_INSTANT.format(instant);
     }
-
 
     /**
      * The batch DT template under test together with the identifier of the batch DT submodel it contains.
@@ -340,13 +319,11 @@ public class ProcessSubmodelTemplateProcessorTest {
                     resultIdShort);
         }
 
-
         public static TestUnit submodelElementList(String expression, Function<Submodel, Object> expectedResultAccessor, String targetField,
                                                    Function<Referable, Object> targetAccessor,
                                                    String idShort) {
             return new TestUnit(ExpressionHelper.expressionAsList(idShort, targetField, expression), expression, expectedResultAccessor, targetField, targetAccessor, idShort);
         }
-
 
         public static TestUnit submodelElementList(String expression, String expectedResult, String targetField,
                                                    Function<Referable, Object> targetAccessor,
@@ -354,16 +331,13 @@ public class ProcessSubmodelTemplateProcessorTest {
             return new TestUnit(ExpressionHelper.expressionAsList(idShort, targetField, expression), expression, submodel -> expectedResult, targetField, targetAccessor, idShort);
         }
 
-
         public static TestUnit property(String expression, String expectedResult, String targetField, Function<Referable, Object> targetAccessor) {
             return property(expression, (submodel -> expectedResult), targetField, targetAccessor, AasFixture.randomIdShort());
         }
 
-
         public static TestUnit property(String expression, Function<Submodel, Object> expectedResultAccessor, String targetField, Function<Referable, Object> targetAccessor) {
             return property(expression, expectedResultAccessor, targetField, targetAccessor, AasFixture.randomIdShort());
         }
-
 
         public static TestUnit property(String expression, Function<Submodel, Object> expectedResultAccessor, String targetField, Function<Referable, Object> targetAccessor,
                                         @Nullable String idShort) {
@@ -371,6 +345,7 @@ public class ProcessSubmodelTemplateProcessorTest {
         }
 
     }
+
 
     /**
      * Wires a {@link ProcessSubmodelTemplateProcessor} against a FA³ST {@link ServiceContext} and
@@ -395,9 +370,8 @@ public class ProcessSubmodelTemplateProcessorTest {
             this.persistence = persistence;
         }
 
-
         static ProcessingEnvironment start(byte[] batchTemplate, ProcessSubmodelTemplateProcessorConfig config)
-                throws ConfigurationException, EndpointException, ConfigurationInitializationException {
+                throws ConfigurationException, EndpointException {
             Submodel processSubmodel = ProcessDT.processDT(batchTemplate, new byte[0]);
             CollectingPersistenceListener persistence = new CollectingPersistenceListener(processSubmodel, BatchDT.holderFor(processSubmodel));
             ServiceContext serviceContext = ServiceContextFixture.get(persistence);
@@ -408,11 +382,9 @@ public class ProcessSubmodelTemplateProcessorTest {
             return new ProcessingEnvironment(processor, serviceContext, processSubmodel, persistence);
         }
 
-
         ServiceContext serviceContext() {
             return serviceContext;
         }
-
 
         boolean registerProcessSubmodel() {
             boolean accepted = processor.accept(processSubmodel);
@@ -422,11 +394,9 @@ public class ProcessSubmodelTemplateProcessorTest {
             return accepted;
         }
 
-
         boolean hasOperationProvider(String operationIdShort) {
             return serviceContext.getAssetConnectionManager().hasOperationProvider(operationReference(operationIdShort));
         }
-
 
         OperationVariable[] invokeCreateBatch(String batchId, Instant start, Instant end, double outputAmount, String outputUnit)
                 throws AssetConnectionException {
@@ -436,7 +406,6 @@ public class ProcessSubmodelTemplateProcessorTest {
                     BatchDT.createBatchInoutputs());
         }
 
-
         OperationVariable[] invoke(String operationIdShort, OperationVariable[] inputs, OperationVariable[] inoutputs) throws AssetConnectionException {
             startAssetConnections();
             var operationResult = serviceContext.getAssetConnectionManager().invoke(operationReference(operationIdShort), inputs, inoutputs);
@@ -444,16 +413,13 @@ public class ProcessSubmodelTemplateProcessorTest {
             return operationResult.get();
         }
 
-
         List<AssetAdministrationShell> savedShells() {
             return persistence.savedShells;
         }
 
-
         List<Submodel> savedSubmodels() {
             return persistence.savedSubmodels;
         }
-
 
         Submodel savedBatchDT() {
             return persistence.savedSubmodels.stream()
@@ -461,7 +427,6 @@ public class ProcessSubmodelTemplateProcessorTest {
                     .findFirst()
                     .orElseThrow(() -> new NoSuchElementException("no instantiated batch DT was persisted"));
         }
-
 
         private Reference operationReference(String operationIdShort) {
             return new ReferenceBuilder()
@@ -471,7 +436,6 @@ public class ProcessSubmodelTemplateProcessorTest {
                     .build();
         }
 
-
         private void startAssetConnections() throws AssetConnectionException {
             if (!connectionsStarted) {
                 serviceContext.getAssetConnectionManager().start();
@@ -479,6 +443,7 @@ public class ProcessSubmodelTemplateProcessorTest {
             }
         }
     }
+
 
     /**
      * Serves a single process DT and records all shells and submodels the processor persists.
@@ -495,24 +460,20 @@ public class ProcessSubmodelTemplateProcessorTest {
             this.processShell = processShell;
         }
 
-
         @Override
         public Submodel getSubmodel(String id, QueryModifier modifier) {
             return processSubmodel;
         }
-
 
         @Override
         public Page<AssetAdministrationShell> getAllAssetAdministrationShells(QueryModifier modifier, PagingInfo paging) {
             return Page.of(processShell);
         }
 
-
         @Override
         public void save(AssetAdministrationShell shell) {
             savedShells.add(shell);
         }
-
 
         @Override
         public void save(Submodel submodel) {

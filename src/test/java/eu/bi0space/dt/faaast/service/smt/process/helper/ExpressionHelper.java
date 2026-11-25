@@ -69,6 +69,17 @@ public class ExpressionHelper {
      * Return a service call expression.
      *
      * @param serviceName Name of service
+     * @return expression
+     */
+    public static String serviceCall(String serviceName) {
+        return serviceCall(serviceName, null, null);
+    }
+
+
+    /**
+     * Return a service call expression.
+     *
+     * @param serviceName Name of service
      * @param arguments Arguments to service
      * @return expression
      */
@@ -101,7 +112,8 @@ public class ExpressionHelper {
      */
     public static String serviceCall(String serviceName, Map<String, String> arguments, List<String> idShortPath,
                                      String attribute) {
-        String argumentsParsed = String.join(",", arguments.entrySet().stream().map(entry -> String.format("%s='%s'", entry.getKey(), entry.getValue())).toList());
+        String argumentsParsed = String.join(",",
+                ofNullable(arguments).orElse(Map.of()).entrySet().stream().map(entry -> String.format("%s='%s'", entry.getKey(), entry.getValue())).toList());
         return String.format("${service:%s(%s)%s%s}", serviceName, argumentsParsed, ofNullable(idShortPath).map(path -> String.join(".", path)).map(":"::concat).orElse(
                 ""),
                 ofNullable(attribute).map("#"::concat).orElse(

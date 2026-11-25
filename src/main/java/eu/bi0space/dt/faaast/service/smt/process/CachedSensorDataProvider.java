@@ -14,8 +14,6 @@
  */
 package eu.bi0space.dt.faaast.service.smt.process;
 
-import static java.util.Optional.ofNullable;
-
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -26,26 +24,25 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.module.SimpleModule;
 import de.fraunhofer.iosb.ilt.faaast.service.util.EncodingHelper;
 import de.fraunhofer.iosb.ilt.faaast.service.util.StringHelper;
-import eu.bi0space.aas.templating.model.expression.value.DateTimeValue;
 import eu.bi0space.aas.templating.model.expression.value.TimeSeriesValue;
 import eu.bi0space.aas.templating.model.expression.value.Value;
 import eu.bi0space.dt.faaast.service.smt.process.config.DCOFConfig;
+import org.eclipse.digitaltwin.aas4j.v3.model.OperationVariable;
+import org.eclipse.digitaltwin.aas4j.v3.model.Property;
+
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
-import java.util.stream.Collectors;
-import org.eclipse.digitaltwin.aas4j.v3.model.OperationVariable;
-import org.eclipse.digitaltwin.aas4j.v3.model.Property;
+
+import static java.util.Optional.ofNullable;
 
 
 /**
@@ -57,7 +54,7 @@ public class CachedSensorDataProvider {
     private final Instant start;
     private final Instant end;
     private final DCOFConfig config;
-    private final Map<String, Map<Instant, Double>> sensorData = new HashMap<>();
+    private final Map<String, TimeSeriesValue> sensorData = new HashMap<>();
     private final ObjectMapper mapper = new ObjectMapper().registerModule(new SimpleModule().addDeserializer(Map.class, new SensorDataDeserializer()));
 
     private CachedSensorDataProvider(Instant start, Instant end, DCOFConfig config) {
@@ -65,7 +62,6 @@ public class CachedSensorDataProvider {
         this.end = end;
         this.config = config;
     }
-
 
     /**
      * Gets a cached provider to fetch sensor data from DCOF.
@@ -86,13 +82,9 @@ public class CachedSensorDataProvider {
                 throw new IllegalArgumentException(String.format("invalid sensorId (expected: non-empty, actual: %s)", sensorId));
             }
             // TODO accept two parameters: id, property
-            return new TimeSeriesValue(provider.getSensorData(sensorId).entrySet().stream()
-                    .collect(Collectors.toMap(
-                            measurement -> new DateTimeValue(LocalDateTime.ofInstant(measurement.getKey(), ZoneOffset.UTC)),
-                            Map.Entry::getValue)));
+            return provider.getSensorData(sensorId);
         };
     }
-
 
     private static String getSensorId(OperationVariable[] x) {
         if (x.length != 1) {
@@ -111,16 +103,14 @@ public class CachedSensorDataProvider {
         return ((Property) input.getValue()).getValue();
     }
 
-
-    private Map<Instant, Double> getSensorData(String sensorID) {
+    private TimeSeriesValue getSensorData(String sensorID) {
         if (!sensorData.containsKey(sensorID)) {
             sensorData.put(sensorID, fetchSensorData(sensorID));
         }
         return sensorData.get(sensorID);
     }
 
-
-    private Map<Instant, Double> fetchSensorData(String sensorId) {
+    private TimeSeriesValue fetchSensorData(String sensorId) {
         URI uri = URI.create(String.format("%s/measurements?sensor=%s&start=%s&end=%s",
                 stripRight(config.restEndpoint(), "/"),
                 EncodingHelper.urlEncode(sensorId),
@@ -130,11 +120,11 @@ public class CachedSensorDataProvider {
                 .uri(uri)
                 .GET()
                 .build();
-        HttpResponse<String> response = null;
+        HttpResponse<String> response;
         try (HttpClient client = HttpClient.newHttpClient()) {
             response = client.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() == 200) {
-                return mapper.readValue(response.body(), new TypeReference<Map<Instant, Double>>() {});
+                return parseTimeSeries(response.body());
             }
             else {
                 throw new RuntimeException(String.format("failed to read sensor data (sensorID: %s, status code: %d, response: %s)",
@@ -143,10 +133,6 @@ public class CachedSensorDataProvider {
                         response.body()));
             }
         }
-        catch (JsonProcessingException e) {
-            throw new RuntimeException(String.format("failed to parse sensor data (sensorID: %s, rawData: %s)", sensorId,
-                    ofNullable(response).map(HttpResponse::body).orElse(null)), e);
-        }
         catch (IOException e) {
             throw new RuntimeException(String.format("failed to read sensor data (uri: %s, sensorID: %s)", uri, sensorId), e);
         }
@@ -154,11 +140,6 @@ public class CachedSensorDataProvider {
             Thread.currentThread().interrupt();
             throw new RuntimeException(String.format("failed to read sensor data (uri: %s, sensorID: %s)", uri, sensorId), e);
         }
-    }
-
-
-    private String stripRight(String s, String suffix) {
-        return s.endsWith(suffix) ? s.substring(0, s.length() - 1) : s;
     }
 
     static class SensorDataDeserializer extends JsonDeserializer<Map<Instant, Double>> {
@@ -177,4 +158,18 @@ public class CachedSensorDataProvider {
             return map;
         }
     }
+
+    private TimeSeriesValue parseTimeSeries(String timeSeriesString) {
+        try {
+            return new TimeSeriesValue(mapper.readValue(timeSeriesString, new TypeReference<Map<Instant, Double>>() {}));
+        }
+        catch (JsonProcessingException e) {
+            throw new RuntimeException(String.format("failed to parse sensor data (rawData: %s)", timeSeriesString), e);
+        }
+    }
+
+    private String stripRight(String s, String suffix) {
+        return s.endsWith(suffix) ? s.substring(0, s.length() - 1) : s;
+    }
+
 }
