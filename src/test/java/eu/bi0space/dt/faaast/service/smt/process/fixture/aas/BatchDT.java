@@ -32,19 +32,27 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import org.eclipse.digitaltwin.aas4j.v3.model.AssetAdministrationShell;
 import org.eclipse.digitaltwin.aas4j.v3.model.DataTypeDefXsd;
+import org.eclipse.digitaltwin.aas4j.v3.model.LangStringNameType;
 import org.eclipse.digitaltwin.aas4j.v3.model.OperationVariable;
+import org.eclipse.digitaltwin.aas4j.v3.model.Property;
 import org.eclipse.digitaltwin.aas4j.v3.model.Qualifiable;
 import org.eclipse.digitaltwin.aas4j.v3.model.Qualifier;
 import org.eclipse.digitaltwin.aas4j.v3.model.QualifierKind;
 import org.eclipse.digitaltwin.aas4j.v3.model.Submodel;
 import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElement;
+import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElementList;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultAssetAdministrationShell;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultEnvironment;
+import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultLangStringNameType;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultOperationVariable;
+import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultProperty;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultQualifier;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultSubmodel;
+import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultSubmodelElementCollection;
+import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultSubmodelElementList;
 
 
 public class BatchDT extends AasFixture {
@@ -73,13 +81,19 @@ public class BatchDT extends AasFixture {
 
 
     public static OperationVariable[] createBatchInputs(String batchId, Instant start, Instant end, Double amount, String unit) {
+        return createBatchInputs(batchId, start, end, amount, unit,
+                (SubmodelElementList) emptyList(Constants.PROCESS_CREATE_BATCH_DT_USER_PROVIDED_PROPERTIES_ID_SHORT));
+    }
+
+
+    public static OperationVariable[] createBatchInputs(String batchId, Instant start, Instant end, Double amount, String unit, SubmodelElementList userProvidedProperties) {
         return new OperationVariable[] {
                 operationVariable(property(Constants.PROCESS_CREATE_BATCH_DT_BATCH_ID_ID_SHORT, batchId, DataTypeDefXsd.STRING)),
                 operationVariable(property(Constants.PROCESS_CREATE_BATCH_DT_START_ID_SHORT, DateTimeFormatter.ISO_INSTANT.format(start), DataTypeDefXsd.DATE_TIME)),
                 operationVariable(property(Constants.PROCESS_CREATE_BATCH_DT_END_ID_SHORT, DateTimeFormatter.ISO_INSTANT.format(end), DataTypeDefXsd.DATE_TIME)),
                 operationVariable(property(Constants.PROCESS_CREATE_BATCH_DT_OUTPUT_AMOUNT_ID_SHORT, String.valueOf(amount), DataTypeDefXsd.DOUBLE)),
                 operationVariable(property(Constants.PROCESS_CREATE_BATCH_DT_OUTPUT_UNIT_ID_SHORT, unit, DataTypeDefXsd.STRING)),
-                operationVariable(emptyList(Constants.PROCESS_CREATE_BATCH_DT_USER_PROVIDED_PROPERTIES_ID_SHORT))
+                operationVariable(userProvidedProperties)
         };
     }
 
@@ -107,6 +121,62 @@ public class BatchDT extends AasFixture {
         qualifiable.setQualifiers(qualifiers);
 
         return qualifiable;
+    }
+
+
+    public static Property userProvidedProperty(String idShort, DataTypeDefXsd valueType, String value, String englishDisplayName,
+                                                String englishDescription) {
+        DefaultProperty.Builder builder = new DefaultProperty.Builder()
+                .idShort(idShort)
+                .valueType(valueType)
+                .value(value);
+        ofNullable(englishDisplayName).map(BatchDT::englishName).ifPresent(builder::displayName);
+        ofNullable(englishDescription).map(BatchDT::englishLangString).ifPresent(builder::description);
+
+        return withUserProvidedQualifier(builder.build());
+    }
+
+
+    private static LangStringNameType englishName(String text) {
+        return new DefaultLangStringNameType.Builder().text(text).language("en").build();
+    }
+
+
+    public static <T extends Qualifiable> T withUserProvidedQualifier(T qualifiable) {
+        List<Qualifier> qualifiers = ofNullable(qualifiable.getQualifiers()).orElse(new ArrayList<>());
+        qualifiers.add(new DefaultQualifier.Builder()
+                .semanticId(Constants.QUALIFIER_TEMPLATE_USER_PROVIDED_SEMANTIC_ID)
+                .kind(QualifierKind.VALUE_QUALIFIER)
+                .type("value")
+                .build());
+        qualifiable.setQualifiers(qualifiers);
+
+        return qualifiable;
+    }
+
+
+    public static SubmodelElementList userProvidedPropertyValues(String reference, String value) {
+        return userProvidedPropertyValues(Map.of(reference, value));
+    }
+
+
+    public static SubmodelElementList userProvidedPropertyValues(Map<String, String> referenceToValue) {
+        DefaultSubmodelElementList.Builder userProvidedProperties = new DefaultSubmodelElementList.Builder()
+                .idShort(Constants.PROCESS_CREATE_BATCH_DT_USER_PROVIDED_PROPERTIES_ID_SHORT);
+        referenceToValue.forEach((reference, value) -> userProvidedProperties
+                .value(new DefaultSubmodelElementCollection.Builder()
+                        .value(new DefaultProperty.Builder()
+                                .idShort(Constants.PROCESS_CREATE_BATCH_DT_USER_PROVIDED_PROPERTIES_REFERENCE_ID_SHORT)
+                                .value(reference)
+                                .valueType(DataTypeDefXsd.STRING)
+                                .build())
+                        .value(new DefaultProperty.Builder()
+                                .idShort(Constants.PROCESS_CREATE_BATCH_DT_USER_PROVIDED_PROPERTIES_VALUE_ID_SHORT)
+                                .value(value)
+                                .valueType(DataTypeDefXsd.STRING)
+                                .build())
+                        .build()));
+        return userProvidedProperties.build();
     }
 
 

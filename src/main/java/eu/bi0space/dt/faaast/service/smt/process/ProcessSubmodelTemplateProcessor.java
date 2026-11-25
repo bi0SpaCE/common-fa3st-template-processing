@@ -57,6 +57,7 @@ import de.fraunhofer.iosb.ilt.faaast.service.model.exception.PersistenceExceptio
 import de.fraunhofer.iosb.ilt.faaast.service.model.exception.ResourceNotFoundException;
 import de.fraunhofer.iosb.ilt.faaast.service.model.http.HttpMethod;
 import de.fraunhofer.iosb.ilt.faaast.service.model.serialization.DataFormat;
+import de.fraunhofer.iosb.ilt.faaast.service.model.visitor.ReferenceCollector;
 import de.fraunhofer.iosb.ilt.faaast.service.submodeltemplate.SubmodelTemplateProcessor;
 import de.fraunhofer.iosb.ilt.faaast.service.util.EnvironmentHelper;
 import de.fraunhofer.iosb.ilt.faaast.service.util.LambdaExceptionHelper;
@@ -459,6 +460,26 @@ public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcess
     }
 
 
+    private static Map<Reference, Property> toReferences(List<Property> properties, Environment template) {
+        return properties.stream()
+                .collect(Collectors.toMap(
+                        x -> findReference(x, template),
+                        x -> x));
+    }
+
+
+    private static Reference findReference(Property property, Environment template) {
+        return template.getSubmodels().stream()
+                .flatMap(submodel -> ReferenceCollector.collect(submodel).entrySet().stream())
+                .filter(x -> x.getValue() == property)
+                .map(Map.Entry::getKey)
+                .findFirst()
+                .orElseThrow(() -> new TemplateException(String.format(
+                        "failed to determine reference for user-provided property (idShort: %s)",
+                        property.getIdShort())));
+    }
+
+
     private String getPreferredLanguageValue(List<? extends AbstractLangString> values) {
         if (Objects.isNull(values) || values.isEmpty()) {
             return "";
@@ -681,7 +702,7 @@ public class ProcessSubmodelTemplateProcessor implements SubmodelTemplateProcess
                 .filter(defined -> resolvedActualUserProvidedProperties.values().stream().noneMatch(provided -> defined == provided))
                 .toList();
         if (!missingRequiredUserProvidedProperties.isEmpty()) {
-            throw new MissingUserInputException(resolvedActualUserProvidedProperties);
+            throw new MissingUserInputException(toReferences(missingRequiredUserProvidedProperties, template));
         }
         // replace ${id} in IDs
         resolveIdPlaceholder(template);

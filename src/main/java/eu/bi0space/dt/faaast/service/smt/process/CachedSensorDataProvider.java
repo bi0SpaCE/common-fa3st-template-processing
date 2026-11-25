@@ -27,9 +27,6 @@ import de.fraunhofer.iosb.ilt.faaast.service.util.StringHelper;
 import eu.bi0space.aas.templating.model.expression.value.TimeSeriesValue;
 import eu.bi0space.aas.templating.model.expression.value.Value;
 import eu.bi0space.dt.faaast.service.smt.process.config.DCOFConfig;
-import org.eclipse.digitaltwin.aas4j.v3.model.OperationVariable;
-import org.eclipse.digitaltwin.aas4j.v3.model.Property;
-
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -41,8 +38,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
-
-import static java.util.Optional.ofNullable;
+import org.eclipse.digitaltwin.aas4j.v3.model.OperationVariable;
+import org.eclipse.digitaltwin.aas4j.v3.model.Property;
 
 
 /**
@@ -62,6 +59,7 @@ public class CachedSensorDataProvider {
         this.end = end;
         this.config = config;
     }
+
 
     /**
      * Gets a cached provider to fetch sensor data from DCOF.
@@ -86,6 +84,7 @@ public class CachedSensorDataProvider {
         };
     }
 
+
     private static String getSensorId(OperationVariable[] x) {
         if (x.length != 1) {
             throw new IllegalArgumentException(String.format("invalid number of arguments (expected: 1, actual: %d)", x.length));
@@ -103,12 +102,14 @@ public class CachedSensorDataProvider {
         return ((Property) input.getValue()).getValue();
     }
 
+
     private TimeSeriesValue getSensorData(String sensorID) {
         if (!sensorData.containsKey(sensorID)) {
             sensorData.put(sensorID, fetchSensorData(sensorID));
         }
         return sensorData.get(sensorID);
     }
+
 
     private TimeSeriesValue fetchSensorData(String sensorId) {
         URI uri = URI.create(String.format("%s/measurements?sensor=%s&start=%s&end=%s",
@@ -167,6 +168,7 @@ public class CachedSensorDataProvider {
             throw new RuntimeException(String.format("failed to parse sensor data (rawData: %s)", timeSeriesString), e);
         }
     }
+
 
     private String stripRight(String s, String suffix) {
         return s.endsWith(suffix) ? s.substring(0, s.length() - 1) : s;
