@@ -36,6 +36,7 @@ import java.util.Map;
 import org.eclipse.digitaltwin.aas4j.v3.model.AssetAdministrationShell;
 import org.eclipse.digitaltwin.aas4j.v3.model.DataTypeDefXsd;
 import org.eclipse.digitaltwin.aas4j.v3.model.LangStringNameType;
+import org.eclipse.digitaltwin.aas4j.v3.model.LangStringTextType;
 import org.eclipse.digitaltwin.aas4j.v3.model.OperationVariable;
 import org.eclipse.digitaltwin.aas4j.v3.model.Property;
 import org.eclipse.digitaltwin.aas4j.v3.model.Qualifiable;
@@ -43,10 +44,10 @@ import org.eclipse.digitaltwin.aas4j.v3.model.Qualifier;
 import org.eclipse.digitaltwin.aas4j.v3.model.QualifierKind;
 import org.eclipse.digitaltwin.aas4j.v3.model.Submodel;
 import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElement;
+import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElementCollection;
 import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElementList;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultAssetAdministrationShell;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultEnvironment;
-import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultLangStringNameType;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultOperationVariable;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultProperty;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultQualifier;
@@ -124,21 +125,32 @@ public class BatchDT extends AasFixture {
     }
 
 
-    public static Property userProvidedProperty(String idShort, DataTypeDefXsd valueType, String value, String englishDisplayName,
-                                                String englishDescription) {
+    public static Property userProvidedProperty(String idShort, DataTypeDefXsd valueType, String value, List<LangStringNameType> displayName,
+                                                List<LangStringTextType> description) {
         DefaultProperty.Builder builder = new DefaultProperty.Builder()
                 .idShort(idShort)
                 .valueType(valueType)
                 .value(value);
-        ofNullable(englishDisplayName).map(BatchDT::englishName).ifPresent(builder::displayName);
-        ofNullable(englishDescription).map(BatchDT::englishLangString).ifPresent(builder::description);
+        ofNullable(displayName).ifPresent(builder::displayName);
+        ofNullable(description).ifPresent(builder::description);
 
         return withUserProvidedQualifier(builder.build());
     }
 
 
-    private static LangStringNameType englishName(String text) {
-        return new DefaultLangStringNameType.Builder().text(text).language("en").build();
+    public static SubmodelElementCollection submodelElementCollection(String idShort, SubmodelElement... elements) {
+        return new DefaultSubmodelElementCollection.Builder()
+                .idShort(idShort)
+                .value(List.of(elements))
+                .build();
+    }
+
+
+    public static SubmodelElementList submodelElementList(String idShort, SubmodelElement... elements) {
+        return new DefaultSubmodelElementList.Builder()
+                .idShort(idShort)
+                .value(List.of(elements))
+                .build();
     }
 
 

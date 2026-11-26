@@ -112,6 +112,7 @@ public class ProcessSubmodelTemplateProcessorConfig extends SubmodelTemplateProc
         private DigitalTaggingConfig digitalTaggingConfig;
         private MFTConfig materialFlowConfig;
         private SCESConfig scesConfig;
+        private String preferredLanguage;
 
         private Builder() {}
 
@@ -140,6 +141,12 @@ public class ProcessSubmodelTemplateProcessorConfig extends SubmodelTemplateProc
         }
 
 
+        public Builder preferredLanguage(String preferredLanguage) {
+            this.preferredLanguage = preferredLanguage;
+            return this;
+        }
+
+
         public ProcessSubmodelTemplateProcessorConfig build() {
             ProcessSubmodelTemplateProcessorConfig config = new ProcessSubmodelTemplateProcessorConfig();
 
@@ -147,6 +154,7 @@ public class ProcessSubmodelTemplateProcessorConfig extends SubmodelTemplateProc
             config.setDigitalTaggingConfig(digitalTaggingConfig);
             config.setMaterialFlowConfig(materialFlowConfig);
             config.setScesConfig(scesConfig);
+            config.setPreferredLanguage(preferredLanguage);
 
             return config;
         }

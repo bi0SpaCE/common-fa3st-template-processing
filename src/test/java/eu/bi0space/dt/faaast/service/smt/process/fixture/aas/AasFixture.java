@@ -16,8 +16,10 @@ package eu.bi0space.dt.faaast.service.smt.process.fixture.aas;
 
 import java.util.UUID;
 import org.eclipse.digitaltwin.aas4j.v3.model.DataTypeDefXsd;
+import org.eclipse.digitaltwin.aas4j.v3.model.LangStringNameType;
 import org.eclipse.digitaltwin.aas4j.v3.model.LangStringTextType;
 import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElement;
+import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultLangStringNameType;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultLangStringTextType;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultOperation;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultProperty;
@@ -27,7 +29,17 @@ import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultSubmodelElementList;
 public class AasFixture {
 
     protected static LangStringTextType englishLangString(String text) {
-        return new DefaultLangStringTextType.Builder().text(text).language("en").build();
+        return langString("en", text);
+    }
+
+
+    public static LangStringNameType name(String language, String text) {
+        return new DefaultLangStringNameType.Builder().text(text).language(language).build();
+    }
+
+
+    public static LangStringTextType langString(String language, String text) {
+        return new DefaultLangStringTextType.Builder().text(text).language(language).build();
     }
 
 

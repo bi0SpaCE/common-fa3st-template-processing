@@ -32,7 +32,9 @@ import de.fraunhofer.iosb.ilt.faaast.service.exception.EndpointException;
 import de.fraunhofer.iosb.ilt.faaast.service.model.api.modifier.QueryModifier;
 import de.fraunhofer.iosb.ilt.faaast.service.model.api.paging.Page;
 import de.fraunhofer.iosb.ilt.faaast.service.model.api.paging.PagingInfo;
+import de.fraunhofer.iosb.ilt.faaast.service.model.exception.ResourceNotFoundException;
 import de.fraunhofer.iosb.ilt.faaast.service.util.EncodingHelper;
+import de.fraunhofer.iosb.ilt.faaast.service.util.EnvironmentHelper;
 import de.fraunhofer.iosb.ilt.faaast.service.util.ReferenceBuilder;
 import de.fraunhofer.iosb.ilt.faaast.service.util.ReferenceHelper;
 import de.fraunhofer.iosb.ilt.faaast.service.util.StringHelper;
@@ -42,6 +44,7 @@ import eu.bi0space.dt.faaast.service.smt.process.config.MFTConfig;
 import eu.bi0space.dt.faaast.service.smt.process.config.ProcessSubmodelTemplateProcessorConfig;
 import eu.bi0space.dt.faaast.service.smt.process.config.SCESConfig;
 import eu.bi0space.dt.faaast.service.smt.process.exception.MissingUserInputException;
+import eu.bi0space.dt.faaast.service.smt.process.exception.TemplateException;
 import eu.bi0space.dt.faaast.service.smt.process.fixture.aas.AasFixture;
 import eu.bi0space.dt.faaast.service.smt.process.fixture.aas.BatchDT;
 import eu.bi0space.dt.faaast.service.smt.process.fixture.aas.ProcessDT;
@@ -112,6 +115,13 @@ public class ProcessSubmodelTemplateProcessorTest {
     private static final String OPTIONAL_USER_INPUT_PRODUCT_VALUE = "Pizza dough";
     private static final String REQUIRED_USER_INPUT_STRING_DATATYPE = "xs:string";
     private static final String REQUIRED_USER_INPUT_DOUBLE_DATATYPE = "xs:double";
+    private static final String REQUIRED_USER_INPUT_OPERATOR_NAME_DE = "Chargen-Betreuer";
+    private static final String REQUIRED_USER_INPUT_OPERATOR_DESCRIPTION_DE = "Fuer diese Charge zustaendiger Betreiber";
+    private static final String MALFORMED_REFERENCE = "no-valid-reference";
+    private static final String NESTED_COLLECTION_ID_SHORT = "ProductionDetails";
+    private static final String NESTED_LIST_ID_SHORT = "RecordedValues";
+    private static final String NESTED_LIST_INDEX = "0";
+    private static final String PREFERRED_LANGUAGE = "de";
 
     @Rule
     public final DCOFHttpServerFixture dcofHttp = new DCOFHttpServerFixture();
@@ -227,6 +237,370 @@ public class ProcessSubmodelTemplateProcessorTest {
     }
 
 
+    /**
+     * Verifies that providing a value for a template property that is not marked user-provided fails the
+     * CreateBatchDT operation without persisting anything.
+     */
+    @Test
+    public void testUserInputForPropertyNotMarkedUserProvided() throws Exception {
+        Instant batchStart = Instant.now().minus(5, ChronoUnit.HOURS);
+        Instant batchEnd = Instant.now().minus(1, ChronoUnit.HOURS);
+        Submodel batchDTTemplate = BatchDT.batchDTTemplateBuilder().build();
+        ProcessingEnvironment environment = ProcessingEnvironment.start(
+                BatchDT.serialize(batchDTTemplate),
+                processorConfig(dcofHttp.uri("/")));
+
+        assertTrue(environment.registerProcessSubmodel());
+
+        // the Start property exists in the template but is not marked user-provided
+        AssetConnectionException exception = assertThrows(AssetConnectionException.class, () -> environment.invoke(
+                Constants.PROCESS_CREATE_BATCH_DT_ID_SHORT,
+                BatchDT.createBatchInputs(
+                        UUID.randomUUID().toString(),
+                        batchStart,
+                        batchEnd,
+                        42.0,
+                        "kg",
+                        BatchDT.userProvidedPropertyValues(
+                                ReferenceHelper.asString(propertyReference(batchDTTemplate, Constants.BATCH_START_ID_SHORT)),
+                                DateTimeFormatter.ISO_INSTANT.format(Instant.EPOCH))),
+                BatchDT.createBatchInoutputs()));
+        assertTrue(exception.getCause() instanceof TemplateException);
+        // the rejected property is the one the input addressed (the processor already set the batch metadata on it)
+        assertTrue(exception.getCause().getMessage().contains("user-provided property not found"));
+        assertTrue(exception.getCause().getMessage().contains(Constants.BATCH_START_ID_SHORT));
+        // the operation aborted; no batch DT was created
+        assertTrue(environment.savedShells().isEmpty());
+        assertTrue(environment.savedSubmodels().isEmpty());
+    }
+
+
+    /**
+     * Verifies that user input whose reference does not resolve anywhere in the template is silently ignored
+     * by the resolver while the operation still reports the remaining missing properties. Documents the
+     * current silent-drop semantics.
+     */
+    @Test
+    public void testUserInputUnresolvableReferenceIgnored() throws Exception {
+        Instant batchStart = Instant.now().minus(5, ChronoUnit.HOURS);
+        Instant batchEnd = Instant.now().minus(1, ChronoUnit.HOURS);
+        Submodel batchDTTemplate = batchTemplateWithRequiredUserInput();
+        ProcessingEnvironment environment = ProcessingEnvironment.start(
+                BatchDT.serialize(batchDTTemplate),
+                processorConfig(dcofHttp.uri("/")));
+
+        assertTrue(environment.registerProcessSubmodel());
+
+        // the Operator property is provided; the second input references a property that exists nowhere in the template
+        String unresolvableReference = ReferenceHelper.asString(new ReferenceBuilder()
+                .submodel(batchDTTemplate)
+                .element("ThisPropertyDoesNotExistAnywhere", KeyTypes.PROPERTY)
+                .build());
+        OperationVariable[] inoutputs = BatchDT.createBatchInoutputs();
+        AssetConnectionException exception = assertThrows(AssetConnectionException.class, () -> environment.invoke(
+                Constants.PROCESS_CREATE_BATCH_DT_ID_SHORT,
+                BatchDT.createBatchInputs(
+                        UUID.randomUUID().toString(),
+                        batchStart,
+                        batchEnd,
+                        42.0,
+                        "kg",
+                        BatchDT.userProvidedPropertyValues(Map.of(
+                                ReferenceHelper.asString(propertyReference(batchDTTemplate, REQUIRED_USER_INPUT_OPERATOR_ID_SHORT)),
+                                REQUIRED_USER_INPUT_OPERATOR_VALUE,
+                                unresolvableReference,
+                                REQUIRED_USER_INPUT_ENERGY_VALUE))),
+                inoutputs));
+        // the unresolvable input was dropped; only the still-missing EnergyConsumption property is reported
+        assertTrue(exception.getCause() instanceof MissingUserInputException);
+        List<ReportedUserInput> reported = reportedUserInputs(inoutputs);
+        assertEquals(1, reported.size());
+        assertUserInputReported(reported, batchDTTemplate, REQUIRED_USER_INPUT_ENERGY_ID_SHORT, REQUIRED_USER_INPUT_ENERGY_ID_SHORT, "",
+                REQUIRED_USER_INPUT_DOUBLE_DATATYPE);
+        // the operation aborted; no batch DT was created
+        assertTrue(environment.savedShells().isEmpty());
+        assertTrue(environment.savedSubmodels().isEmpty());
+
+        // completing the operation with the unresolvable input still present succeeds as well
+        OperationVariable[] operationResult = environment.invoke(
+                Constants.PROCESS_CREATE_BATCH_DT_ID_SHORT,
+                BatchDT.createBatchInputs(
+                        UUID.randomUUID().toString(),
+                        batchStart,
+                        batchEnd,
+                        42.0,
+                        "kg",
+                        BatchDT.userProvidedPropertyValues(Map.of(
+                                ReferenceHelper.asString(propertyReference(batchDTTemplate, REQUIRED_USER_INPUT_OPERATOR_ID_SHORT)),
+                                REQUIRED_USER_INPUT_OPERATOR_VALUE,
+                                ReferenceHelper.asString(propertyReference(batchDTTemplate, REQUIRED_USER_INPUT_ENERGY_ID_SHORT)),
+                                REQUIRED_USER_INPUT_ENERGY_VALUE,
+                                unresolvableReference,
+                                REQUIRED_USER_INPUT_OPERATOR_VALUE))),
+                BatchDT.createBatchInoutputs());
+
+        assertCreateBatchOperationResult(operationResult, batchDTTemplate.getId());
+        assertEquals(1, environment.savedSubmodels().size());
+        assertEquals(REQUIRED_USER_INPUT_OPERATOR_VALUE, batchDTPropertyValue(environment.savedBatchDT(), REQUIRED_USER_INPUT_OPERATOR_ID_SHORT));
+        assertEquals(REQUIRED_USER_INPUT_ENERGY_VALUE, batchDTPropertyValue(environment.savedBatchDT(), REQUIRED_USER_INPUT_ENERGY_ID_SHORT));
+    }
+
+
+    /**
+     * Verifies that a blank value for a missing user-provided property counts as provided: the operation
+     * succeeds and the blank value ends up in the instantiated batch DT. Pins down the surprising semantics.
+     */
+    @Test
+    public void testUserInputBlankValueCountsAsProvided() throws Exception {
+        Instant batchStart = Instant.now().minus(5, ChronoUnit.HOURS);
+        Instant batchEnd = Instant.now().minus(1, ChronoUnit.HOURS);
+        Submodel batchDTTemplate = batchTemplateWithRequiredUserInput();
+        ProcessingEnvironment environment = ProcessingEnvironment.start(
+                BatchDT.serialize(batchDTTemplate),
+                processorConfig(dcofHttp.uri("/")));
+
+        assertTrue(environment.registerProcessSubmodel());
+
+        // a blank value for the Operator property makes it count as provided
+        OperationVariable[] operationResult = environment.invoke(
+                Constants.PROCESS_CREATE_BATCH_DT_ID_SHORT,
+                BatchDT.createBatchInputs(
+                        UUID.randomUUID().toString(),
+                        batchStart,
+                        batchEnd,
+                        42.0,
+                        "kg",
+                        BatchDT.userProvidedPropertyValues(Map.of(
+                                ReferenceHelper.asString(propertyReference(batchDTTemplate, REQUIRED_USER_INPUT_OPERATOR_ID_SHORT)),
+                                "",
+                                ReferenceHelper.asString(propertyReference(batchDTTemplate, REQUIRED_USER_INPUT_ENERGY_ID_SHORT)),
+                                REQUIRED_USER_INPUT_ENERGY_VALUE))),
+                BatchDT.createBatchInoutputs());
+
+        assertCreateBatchOperationResult(operationResult, batchDTTemplate.getId());
+        assertEquals(1, environment.savedSubmodels().size());
+        // the blank value was carried into the batch DT as-is
+        assertEquals("", batchDTPropertyValue(environment.savedBatchDT(), REQUIRED_USER_INPUT_OPERATOR_ID_SHORT));
+        assertEquals(REQUIRED_USER_INPUT_ENERGY_VALUE, batchDTPropertyValue(environment.savedBatchDT(), REQUIRED_USER_INPUT_ENERGY_ID_SHORT));
+        assertEquals(OPTIONAL_USER_INPUT_PRODUCT_VALUE, batchDTPropertyValue(environment.savedBatchDT(), OPTIONAL_USER_INPUT_PRODUCT_ID_SHORT));
+    }
+
+
+    /**
+     * Verifies that user-provided properties nested inside a collection and inside a list of the batch DT
+     * template are reported with their full reference (including the list index) and that provided values
+     * are round-tripped into the corresponding nested elements of the instantiated batch DT.
+     */
+    @Test
+    public void testUserInputNestedUserProvidedProperty() throws Exception {
+        Instant batchStart = Instant.now().minus(5, ChronoUnit.HOURS);
+        Instant batchEnd = Instant.now().minus(1, ChronoUnit.HOURS);
+        Submodel batchDTTemplate = BatchDT.batchDTTemplateBuilder()
+                .submodelElements(BatchDT.submodelElementCollection(
+                        NESTED_COLLECTION_ID_SHORT,
+                        BatchDT.userProvidedProperty(REQUIRED_USER_INPUT_OPERATOR_ID_SHORT, DataTypeDefXsd.STRING, null, null, null)))
+                .submodelElements(BatchDT.submodelElementList(
+                        NESTED_LIST_ID_SHORT,
+                        BatchDT.userProvidedProperty(REQUIRED_USER_INPUT_ENERGY_ID_SHORT, DataTypeDefXsd.DOUBLE, null, null, null)))
+                .build();
+        ProcessingEnvironment environment = ProcessingEnvironment.start(
+                BatchDT.serialize(batchDTTemplate),
+                processorConfig(dcofHttp.uri("/")));
+
+        assertTrue(environment.registerProcessSubmodel());
+
+        Reference operatorReference = new ReferenceBuilder()
+                .submodel(batchDTTemplate)
+                .element(NESTED_COLLECTION_ID_SHORT, KeyTypes.SUBMODEL_ELEMENT_COLLECTION)
+                .element(REQUIRED_USER_INPUT_OPERATOR_ID_SHORT, KeyTypes.PROPERTY)
+                .build();
+        // references to elements of a list use the index instead of the idShort
+        Reference energyReference = new ReferenceBuilder()
+                .submodel(batchDTTemplate)
+                .element(NESTED_LIST_ID_SHORT, KeyTypes.SUBMODEL_ELEMENT_LIST)
+                .element(NESTED_LIST_INDEX, KeyTypes.PROPERTY)
+                .build();
+
+        // both nested properties are reported as missing
+        OperationVariable[] inoutputs = BatchDT.createBatchInoutputs();
+        AssetConnectionException exception = assertThrows(AssetConnectionException.class, () -> environment.invoke(
+                Constants.PROCESS_CREATE_BATCH_DT_ID_SHORT,
+                BatchDT.createBatchInputs(UUID.randomUUID().toString(), batchStart, batchEnd, 42.0, "kg"),
+                inoutputs));
+        assertTrue(exception.getCause() instanceof MissingUserInputException);
+        List<ReportedUserInput> reported = reportedUserInputs(inoutputs);
+        assertEquals(2, reported.size());
+        ReportedUserInput reportedOperatorInput = reportedUserInput(reported, operatorReference, REQUIRED_USER_INPUT_OPERATOR_ID_SHORT);
+        ReportedUserInput reportedEnergyInput = reportedUserInput(reported, energyReference, REQUIRED_USER_INPUT_ENERGY_ID_SHORT);
+        assertEquals(REQUIRED_USER_INPUT_STRING_DATATYPE, reportedOperatorInput.datatype());
+        assertEquals(REQUIRED_USER_INPUT_DOUBLE_DATATYPE, reportedEnergyInput.datatype());
+
+        // providing values for the nested properties via the reported references completes the operation
+        OperationVariable[] operationResult = environment.invoke(
+                Constants.PROCESS_CREATE_BATCH_DT_ID_SHORT,
+                BatchDT.createBatchInputs(
+                        UUID.randomUUID().toString(),
+                        batchStart,
+                        batchEnd,
+                        42.0,
+                        "kg",
+                        BatchDT.userProvidedPropertyValues(Map.of(
+                                reportedOperatorInput.reference(),
+                                REQUIRED_USER_INPUT_OPERATOR_VALUE,
+                                reportedEnergyInput.reference(),
+                                REQUIRED_USER_INPUT_ENERGY_VALUE))),
+                BatchDT.createBatchInoutputs());
+
+        assertCreateBatchOperationResult(operationResult, batchDTTemplate.getId());
+        assertEquals(1, environment.savedSubmodels().size());
+        // the values were filled into the nested elements of the instantiated batch DT
+        assertEquals(REQUIRED_USER_INPUT_OPERATOR_VALUE,
+                batchDTPropertyValue(environment.savedBatchDT(), ReferenceHelper.parse(reportedOperatorInput.reference())));
+        assertEquals(REQUIRED_USER_INPUT_ENERGY_VALUE,
+                batchDTPropertyValue(environment.savedBatchDT(), ReferenceHelper.parse(reportedEnergyInput.reference())));
+    }
+
+
+    /**
+     * Verifies that a user-provided property inside a non-batch template submodel is found and reported with
+     * a reference into that submodel, and that a provided value is persisted into the instantiated submodel.
+     */
+    @Test
+    public void testUserInputInNonBatchTemplateSubmodel() throws Exception {
+        Instant batchStart = Instant.now().minus(5, ChronoUnit.HOURS);
+        Instant batchEnd = Instant.now().minus(1, ChronoUnit.HOURS);
+        Submodel batchDTTemplate = BatchDT.batchDTTemplateBuilder().build();
+        ProcessingEnvironment environment = ProcessingEnvironment.start(
+                BatchDT.serialize(batchDTTemplate, submodelWithUserProvidedProperty()),
+                processorConfig(dcofHttp.uri("/")));
+
+        assertTrue(environment.registerProcessSubmodel());
+
+        // the report contains the property from the additional submodel
+        OperationVariable[] inoutputs = BatchDT.createBatchInoutputs();
+        AssetConnectionException exception = assertThrows(AssetConnectionException.class, () -> environment.invoke(
+                Constants.PROCESS_CREATE_BATCH_DT_ID_SHORT,
+                BatchDT.createBatchInputs(UUID.randomUUID().toString(), batchStart, batchEnd, 42.0, "kg"),
+                inoutputs));
+        assertTrue(exception.getCause() instanceof MissingUserInputException);
+        List<ReportedUserInput> reported = reportedUserInputs(inoutputs);
+        assertEquals(1, reported.size());
+        ReportedUserInput reportedOperatorInput = reported.getFirst();
+        assertEquals(REQUIRED_USER_INPUT_OPERATOR_NAME, reportedOperatorInput.name());
+        assertEquals(REQUIRED_USER_INPUT_OPERATOR_DESCRIPTION, reportedOperatorInput.description());
+        assertEquals(REQUIRED_USER_INPUT_STRING_DATATYPE, reportedOperatorInput.datatype());
+        assertTrue(StringHelper.isBlank(reportedOperatorInput.value()));
+        // the reference points into the additional submodel, not into the batch submodel
+        Reference reportedReference = ReferenceHelper.parse(reportedOperatorInput.reference());
+        assertEquals(2, reportedReference.getKeys().size());
+        assertEquals(KeyTypes.SUBMODEL, reportedReference.getKeys().getFirst().getType());
+        assertEquals(ADDITIONAL_SUBMODEL_ID, reportedReference.getKeys().getFirst().getValue());
+        assertEquals(KeyTypes.PROPERTY, reportedReference.getKeys().getLast().getType());
+        assertEquals(REQUIRED_USER_INPUT_OPERATOR_ID_SHORT, reportedReference.getKeys().getLast().getValue());
+
+        // providing the value completes the operation
+        OperationVariable[] operationResult = environment.invoke(
+                Constants.PROCESS_CREATE_BATCH_DT_ID_SHORT,
+                BatchDT.createBatchInputs(
+                        UUID.randomUUID().toString(),
+                        batchStart,
+                        batchEnd,
+                        42.0,
+                        "kg",
+                        BatchDT.userProvidedPropertyValues(reportedOperatorInput.reference(), REQUIRED_USER_INPUT_OPERATOR_VALUE)),
+                BatchDT.createBatchInoutputs());
+
+        assertCreateBatchOperationResult(operationResult, batchDTTemplate.getId());
+        assertPersistedBatchEnvironment(environment);
+        // the value was persisted in the instantiated additional submodel whose id expression was evaluated
+        Submodel instantiatedAdditionalSubmodel = environment.savedSubmodels().stream()
+                .filter(submodel -> Objects.isNull(submodel.getSemanticId()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(ADDITIONAL_SUBMODEL_EXPECTED_ID, instantiatedAdditionalSubmodel.getId());
+        assertEquals(REQUIRED_USER_INPUT_OPERATOR_VALUE,
+                batchDTPropertyValue(instantiatedAdditionalSubmodel, REQUIRED_USER_INPUT_OPERATOR_ID_SHORT));
+    }
+
+
+    /**
+     * Verifies that user input with a malformed reference string fails the operation with a meaningful
+     * parse error.
+     */
+    @Test
+    public void testUserInputMalformedReference() throws Exception {
+        Instant batchStart = Instant.now().minus(5, ChronoUnit.HOURS);
+        Instant batchEnd = Instant.now().minus(1, ChronoUnit.HOURS);
+        Submodel batchDTTemplate = batchTemplateWithRequiredUserInput();
+        ProcessingEnvironment environment = ProcessingEnvironment.start(
+                BatchDT.serialize(batchDTTemplate),
+                processorConfig(dcofHttp.uri("/")));
+
+        assertTrue(environment.registerProcessSubmodel());
+
+        OperationVariable[] inoutputs = BatchDT.createBatchInoutputs();
+        AssetConnectionException exception = assertThrows(AssetConnectionException.class, () -> environment.invoke(
+                Constants.PROCESS_CREATE_BATCH_DT_ID_SHORT,
+                BatchDT.createBatchInputs(
+                        UUID.randomUUID().toString(),
+                        batchStart,
+                        batchEnd,
+                        42.0,
+                        "kg",
+                        BatchDT.userProvidedPropertyValues(MALFORMED_REFERENCE, REQUIRED_USER_INPUT_OPERATOR_VALUE)),
+                inoutputs));
+        // ReferenceHelper#parse rejects the input before any template processing happens
+        assertTrue(exception.getCause() instanceof IllegalArgumentException);
+        assertEquals("key is missing type information", exception.getCause().getMessage());
+        // the operation aborted; no batch DT was created
+        assertTrue(environment.savedShells().isEmpty());
+        assertTrue(environment.savedSubmodels().isEmpty());
+    }
+
+
+    /**
+     * Verifies that the missing-user-input report uses the configured preferred language when picking the
+     * displayName and description of multilingual user-provided properties.
+     */
+    @Test
+    public void testUserInputPreferredLanguage() throws Exception {
+        Instant batchStart = Instant.now().minus(5, ChronoUnit.HOURS);
+        Instant batchEnd = Instant.now().minus(1, ChronoUnit.HOURS);
+        Submodel batchDTTemplate = BatchDT.batchDTTemplateBuilder()
+                .submodelElements(BatchDT.userProvidedProperty(
+                        REQUIRED_USER_INPUT_OPERATOR_ID_SHORT,
+                        DataTypeDefXsd.STRING,
+                        null,
+                        List.of(
+                                AasFixture.name("en", REQUIRED_USER_INPUT_OPERATOR_NAME),
+                                AasFixture.name(PREFERRED_LANGUAGE, REQUIRED_USER_INPUT_OPERATOR_NAME_DE)),
+                        List.of(
+                                AasFixture.langString("en", REQUIRED_USER_INPUT_OPERATOR_DESCRIPTION),
+                                AasFixture.langString(PREFERRED_LANGUAGE, REQUIRED_USER_INPUT_OPERATOR_DESCRIPTION_DE))))
+                .build();
+        ProcessingEnvironment environment = ProcessingEnvironment.start(
+                BatchDT.serialize(batchDTTemplate),
+                processorConfig(dcofHttp.uri("/"), PREFERRED_LANGUAGE));
+
+        assertTrue(environment.registerProcessSubmodel());
+
+        OperationVariable[] inoutputs = BatchDT.createBatchInoutputs();
+        AssetConnectionException exception = assertThrows(AssetConnectionException.class, () -> environment.invoke(
+                Constants.PROCESS_CREATE_BATCH_DT_ID_SHORT,
+                BatchDT.createBatchInputs(UUID.randomUUID().toString(), batchStart, batchEnd, 42.0, "kg"),
+                inoutputs));
+        assertTrue(exception.getCause() instanceof MissingUserInputException);
+        List<ReportedUserInput> reported = reportedUserInputs(inoutputs);
+        assertEquals(1, reported.size());
+        ReportedUserInput reportedOperatorInput = reported.getFirst();
+        // English is the first language in the lists, but the report uses the configured preferred language
+        assertEquals(REQUIRED_USER_INPUT_OPERATOR_NAME_DE, reportedOperatorInput.name());
+        assertEquals(REQUIRED_USER_INPUT_OPERATOR_DESCRIPTION_DE, reportedOperatorInput.description());
+        assertEquals(REQUIRED_USER_INPUT_STRING_DATATYPE, reportedOperatorInput.datatype());
+        assertTrue(StringHelper.isBlank(reportedOperatorInput.value()));
+    }
+
+
     @Test
     public void testFixture() throws Exception {
         String start = toIso(Instant.now().minus(4, ChronoUnit.HOURS));
@@ -300,7 +674,28 @@ public class ProcessSubmodelTemplateProcessorTest {
     }
 
 
+    private static Submodel submodelWithUserProvidedProperty() {
+        return BatchDT.attachQualifier(
+                new DefaultSubmodel.Builder()
+                        .id(ADDITIONAL_SUBMODEL_ID)
+                        .submodelElements(BatchDT.userProvidedProperty(
+                                REQUIRED_USER_INPUT_OPERATOR_ID_SHORT,
+                                DataTypeDefXsd.STRING,
+                                null,
+                                List.of(AasFixture.name("en", REQUIRED_USER_INPUT_OPERATOR_NAME)),
+                                List.of(AasFixture.langString("en", REQUIRED_USER_INPUT_OPERATOR_DESCRIPTION))))
+                        .build(),
+                FIELD_IDENTIFIABLE_ID,
+                ADDITIONAL_SUBMODEL_ID_EXPRESSION);
+    }
+
+
     private static ProcessSubmodelTemplateProcessorConfig processorConfig(URI dcofEndpoint) {
+        return processorConfig(dcofEndpoint, null);
+    }
+
+
+    private static ProcessSubmodelTemplateProcessorConfig processorConfig(URI dcofEndpoint, String preferredLanguage) {
         return ProcessSubmodelTemplateProcessorConfig.builder()
                 .dataCollectionConfig(DCOFConfig.builder()
                         .restEndpoint(dcofEndpoint.toString())
@@ -309,6 +704,7 @@ public class ProcessSubmodelTemplateProcessorTest {
                 .digitalTaggingConfig(DigitalTaggingConfig.builder().endpoint(DIGITAL_TAGGING_ENDPOINT).build())
                 .materialFlowConfig(MFTConfig.builder().endpoint(MATERIAL_FLOW_ENDPOINT).build())
                 .scesConfig(SCESConfig.builder().endpoint(SCES_ENDPOINT).build())
+                .preferredLanguage(preferredLanguage)
                 .build();
     }
 
@@ -366,8 +762,8 @@ public class ProcessSubmodelTemplateProcessorTest {
                         REQUIRED_USER_INPUT_OPERATOR_ID_SHORT,
                         DataTypeDefXsd.STRING,
                         null,
-                        REQUIRED_USER_INPUT_OPERATOR_NAME,
-                        REQUIRED_USER_INPUT_OPERATOR_DESCRIPTION))
+                        List.of(AasFixture.name("en", REQUIRED_USER_INPUT_OPERATOR_NAME)),
+                        List.of(AasFixture.langString("en", REQUIRED_USER_INPUT_OPERATOR_DESCRIPTION))))
                 .submodelElements(BatchDT.userProvidedProperty(REQUIRED_USER_INPUT_ENERGY_ID_SHORT, DataTypeDefXsd.DOUBLE, null, null, null))
                 .submodelElements(BatchDT.userProvidedProperty(
                         OPTIONAL_USER_INPUT_PRODUCT_ID_SHORT,
@@ -404,17 +800,27 @@ public class ProcessSubmodelTemplateProcessorTest {
     }
 
 
-    private static ReportedUserInput reportedUserInput(List<ReportedUserInput> reported, Submodel batchDTTemplate, String propertyIdShort) {
-        Reference reference = new ReferenceBuilder()
+    private static Reference propertyReference(Submodel batchDTTemplate, String propertyIdShort) {
+        return new ReferenceBuilder()
                 .submodel(batchDTTemplate)
                 .element(propertyIdShort, KeyTypes.PROPERTY)
                 .build();
+    }
+
+
+    private static ReportedUserInput reportedUserInput(List<ReportedUserInput> reported, Submodel batchDTTemplate, String propertyIdShort) {
+        return reportedUserInput(reported, propertyReference(batchDTTemplate, propertyIdShort), propertyIdShort);
+    }
+
+
+    private static ReportedUserInput reportedUserInput(List<ReportedUserInput> reported, Reference expectedReference, String propertyIdShort) {
         return reported.stream()
-                .filter(x -> ReferenceHelper.equals(reference, ReferenceHelper.parse(x.reference())))
+                .filter(x -> ReferenceHelper.equals(expectedReference, ReferenceHelper.parse(x.reference())))
                 .findFirst()
                 .orElseThrow(() -> new AssertionError(String.format(
-                        "property '%s' not reported as missing user input (reported: %s)",
+                        "property '%s' not reported as missing user input (expected reference: %s, reported: %s)",
                         propertyIdShort,
+                        ReferenceHelper.asString(expectedReference),
                         reported.stream().map(ReportedUserInput::reference).toList())));
     }
 
@@ -451,6 +857,11 @@ public class ProcessSubmodelTemplateProcessorTest {
                 .findFirst()
                 .orElseThrow(() -> new NoSuchElementException(String.format("no property '%s' present in batch DT", propertyIdShort)))
                 .getValue();
+    }
+
+
+    private static String batchDTPropertyValue(Submodel batchDT, Reference reference) throws ResourceNotFoundException {
+        return EnvironmentHelper.resolve(reference, batchDT, Property.class).getValue();
     }
 
 
