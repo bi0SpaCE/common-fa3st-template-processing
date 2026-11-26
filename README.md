@@ -1,8 +1,87 @@
-# faaast-smt-simulation-processor
-SMT Process Processor for FA³ST Service
+# fa3st-smt-process-processor
+
+A FA³ST Service `SubmodelTemplateProcessor` for bi0SpaCE Process/Batch digital twin submodels. It recognizes Process submodels, wires their live sensor data (DCOF, MQTT + REST), registers service operations (`CreateBatchDT`, SCES, Digital Tagging, Material Flow Tracing), and instantiates Batch digital twins from a user-defined template.
+
+## Usage
+
+The processor is configured centrally; as an end user you work with AAS data only. The exact semantic IDs and idShorts of all recognized elements are defined in [Constants.java](src/main/java/eu/bi0space/dt/faaast/service/smt/process/Constants.java); ready-to-use example templates ship in [src/main/resources](src/main/resources) and matching HTTP requests in [usage/bruno-collection](usage/bruno-collection).
+
+### 1. Author the Process submodel
+
+Create a submodel with semantic ID `https://bi0space.com/aas/smt/Process/` (kind `Instance`) and fill it with:
+
+- **Live process values**: properties (semantic ID `.../smt/Process/Property`) carrying a `SensorProvided` qualifier whose value links the property to a sensor stream as `[sensorId]:[metric]`; the processor subscribes to DCOF and keeps the values updated.
+- **Services**: a `Services` collection with operations (e.g. SCES). `ServiceExecution` qualifiers (`UserTriggered`, `Async`, `Singleton`, `BatchLevel`) control how each operation is registered; operation inputs can be computed via `Expression` qualifiers, e.g. `INTEGRAL(${path:Power},h)`.
+- **`CreateBatchDT` operation**: inputs `BatchID`, `Start`, `End`, `OutputAmount`, `OutputUnit`; output `BatchEndpoint`.
+- **`BatchDTTemplate` blob**: an embedded AASX that defines the batch digital twin (see below).
+
+### 2. Define the Batch DT template
+
+The `BatchDTTemplate` blob contains a submodel (semantic ID `https://bi0space.com/aas/smt/Batch/`) that is instantiated for every batch. Fixed elements (`BatchNo`, `Start`, `End`, `OutputUnit`, `OutputAmount`, `UserProvidedProperties`-list) are filled using the CreateBatch operation from the process; all other properties declare where their value comes from via qualifiers:
+
+Computed per batch — `Expression` qualifier (type = target field, value = template expression), e.g.:
+
+```json
+{
+	"idShort": "MaxTemperature",
+	"modelType": "Property",
+	"valueType": "xs:double",
+	"qualifiers": [
+		{
+			"semanticId": {
+				"type": "ExternalReference",
+				"keys": [
+					{ "type": "GlobalReference", "value": "https://bi0space.com/aas/smt/template/qualifier/Expression" }
+				]
+			},
+			"kind": "ValueQualifier",
+			"type": "value",
+			"valueType": "xs:string",
+			"value": "MAX(${process:TemperatureZone1}, ${process:TemperatureZone2}, ${process:TemperatureZone3})"
+		}
+	]
+}
+```
+
+Supplied at batch creation — `UserProvided` qualifier; required values are passed in the `UserProvidedProperties` argument of `CreateBatchDT` (if missing, the operation reports them back via its `UserProvidedProperties` output).
+
+### 3. Upload and create batches
+
+Upload the submodel to the FA³ST service (e.g. `POST /submodels`) — the processor activates automatically on upload — then invoke `CreateBatchDT`:
+
+```json
+{
+	"inputArguments": {
+		"BatchID": "42",
+		"Start": "2026-11-26T08:00:00Z",
+		"End": "2026-11-26T09:30:00Z",
+		"OutputAmount": "120",
+		"OutputUnit": "m2"
+	}
+}
+```
+
+The processor instantiates a batch DT from the template (evaluating all expressions, fetching sensor data for the batch interval), persists it as a new AAS, and returns its `BatchEndpoint`. The batch DT offers the same live-value mechanism as well as `CreateDPP` and tag generation via the configured Digital Tagging service.
+
+## Template Expressions
+
+Expressions are evaluated by the aas-templating-engine; see its README for the full grammar. A few examples:
+
+| Expression | Description |
+| --- | --- |
+| `${batch:PowerAggregate}` | Current value of a process property |
+| `MAX(${process:TemperatureZone1}, ${process:TemperatureZone2})` | Aggregate over live values |
+| `INTEGRAL(${process:Power},h)` | Integration over time, e.g. energy consumption |
+| `${service:Sensor(id='6c55c2da...')}` | Sensor time series from DCOF |
+| `${service:SCES():CO2eq}` | Service call, selecting an element of the result |
+| `${this:Start}` | Reference to another element of the batch being created |
+
+## Running a Service
+
+Build the aas-templating-engine first, then this library (`mvn clean install`). There is no main class — see `ManualRunnerTest` for wiring the processor into a FA³ST service, and [usage/assets/docker-compose.yml](usage/assets/docker-compose.yml) for the accompanying demo services.
 
 ## Changelog
 
 <!--changelog-anchor-->
 <!--start:changelog-header-->
-## 0.1..0-SNAPSHOT (current development version)<!--end:changelog-header-->
+## 0.1.0-SNAPSHOT (current development version)<!--end:changelog-header-->
