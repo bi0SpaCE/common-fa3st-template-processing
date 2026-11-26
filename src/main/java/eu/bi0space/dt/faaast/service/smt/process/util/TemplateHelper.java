@@ -192,7 +192,8 @@ public class TemplateHelper {
 
 
     /**
-     * Finds expression qualifiers in the root object recursively.
+     * Finds expression qualifiers in the root object recursively. For each found qualifiable element it returns a map.
+     * This map's keys are POJO fields and its values are template expressions.
      *
      * @param root the object to search
      * @return a map of found qualifiable elements together with a list of found
@@ -241,7 +242,7 @@ public class TemplateHelper {
                                     if (StringHelper.isBlank(y.getValue())) {
                                         throw new TemplateException("sensor qualifier must have non-empty value");
                                     }
-                                    String[] identifiers = y.getValue().split(Constants.SENSOR_ID_PROPERTY_SEPERATOR);
+                                    String[] identifiers = y.getValue().split(Constants.SENSOR_ID_PROPERTY_SEPARATOR);
                                     if (identifiers.length != 2) {
                                         throw new TemplateException(
                                                 String.format("sensor qualifier value must follow the format [sensorId]:[propertyName] (actual: %s)", y.getValue()));

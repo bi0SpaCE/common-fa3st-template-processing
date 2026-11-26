@@ -14,6 +14,8 @@
  */
 package eu.bi0space.dt.faaast.service.smt.process;
 
+import static java.util.Optional.ofNullable;
+
 import de.fraunhofer.iosb.ilt.faaast.service.ServiceContext;
 import de.fraunhofer.iosb.ilt.faaast.service.assetconnection.AssetConnectionConfig;
 import de.fraunhofer.iosb.ilt.faaast.service.assetconnection.mqtt.MqttAssetConnectionConfig;
@@ -118,7 +120,7 @@ public class ConnectionManager {
                 .toList();
         getOperationProviders(process.getId()).stream()
                 .filter(x -> !currentOperations.contains(ReferenceHelper.getEffectiveKey(x).getValue()))
-                .forEach(x -> deleteOperationProvider(x));
+                .forEach(this::deleteOperationProvider);
     }
 
 
@@ -147,18 +149,17 @@ public class ConnectionManager {
 
     private AssetConnectionConfig toAssetConnectionConfigMqtt(Reference reference, SensorLink sensorLink) {
         return MqttAssetConnectionConfig.builder()
-                .serverUri(config.getMqttEndpoint())
-                .username(config.getMqttUsername())
-                .password(config.getMqttPassword())
+                .serverUri(config.mqttEndpoint())
+                .username(config.mqttUsername())
+                .password(config.mqttPassword())
                 .subscriptionProvider(reference, MqttSubscriptionProviderConfig.builder()
                         .format("JSON")
                         .topic(String.format("sensors/%s/%s/%s",
-                                config.getCompany(),
+                                config.company(),
                                 sensorLink.getSensorId(),
                                 sensorLink.getProperty()))
                         .build())
                 .build();
-
     }
 
 
@@ -184,7 +185,7 @@ public class ConnectionManager {
 
 
     private boolean hasOperationProvider(Reference reference) {
-        return Objects.nonNull(ReferenceHelper.getEntryBySameReference(operationMappings, reference).getValue());
+        return ofNullable(ReferenceHelper.getEntryBySameReference(operationMappings, reference)).map(Map.Entry::getValue).isPresent();
     }
 
 

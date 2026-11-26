@@ -2,10 +2,11 @@
  * Copyright (c) 2024 Fraunhofer IOSB, eine rechtlich nicht selbstaendige
  * Einrichtung der Fraunhofer-Gesellschaft zur Foerderung der angewandten
  * Forschung e.V.
+ * 
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- * http://www.apache.org/licenses/LICENSE-2.0
+ *     http://www.apache.org/licenses/LICENSE-2.0
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -14,41 +15,23 @@
  */
 package eu.bi0space.dt.faaast.service.smt.process.config;
 
-import java.util.Objects;
-
-
-public class MFTConfig {
-    private String endpoint;
-
-    public String getEndpoint() {
-        return endpoint;
+public record MFTConfig(String endpoint) {
+    public static Builder builder() {
+        return new Builder();
     }
 
+    public static final class Builder {
+        private String endpoint;
 
-    public void setEndpoint(String endpoint) {
-        this.endpoint = endpoint;
-    }
+        private Builder() {}
 
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(endpoint);
-    }
-
-
-    @Override
-    public boolean equals(Object obj) {
-        if (this == obj) {
-            return true;
+        public Builder endpoint(String endpoint) {
+            this.endpoint = endpoint;
+            return this;
         }
-        if (obj == null) {
-            return false;
-        }
-        if (getClass() != obj.getClass()) {
-            return false;
-        }
-        final MFTConfig other = (MFTConfig) obj;
-        return Objects.equals(endpoint, other.endpoint);
-    }
 
+        public MFTConfig build() {
+            return new MFTConfig(endpoint);
+        }
+    }
 }

@@ -101,4 +101,62 @@ public class ProcessSubmodelTemplateProcessorConfig extends SubmodelTemplateProc
     public int hashCode() {
         return Objects.hash(dataCollectionConfig, digitalTaggingConfig, materialFlowConfig, scesConfig, preferredLanguage);
     }
+
+
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    public static final class Builder {
+        private DCOFConfig dataCollectionConfig;
+        private DigitalTaggingConfig digitalTaggingConfig;
+        private MFTConfig materialFlowConfig;
+        private SCESConfig scesConfig;
+        private String preferredLanguage;
+
+        private Builder() {}
+
+
+        public Builder dataCollectionConfig(DCOFConfig dataCollectionConfig) {
+            this.dataCollectionConfig = dataCollectionConfig;
+            return this;
+        }
+
+
+        public Builder digitalTaggingConfig(DigitalTaggingConfig digitalTaggingConfig) {
+            this.digitalTaggingConfig = digitalTaggingConfig;
+            return this;
+        }
+
+
+        public Builder materialFlowConfig(MFTConfig materialFlowConfig) {
+            this.materialFlowConfig = materialFlowConfig;
+            return this;
+        }
+
+
+        public Builder scesConfig(SCESConfig scesConfig) {
+            this.scesConfig = scesConfig;
+            return this;
+        }
+
+
+        public Builder preferredLanguage(String preferredLanguage) {
+            this.preferredLanguage = preferredLanguage;
+            return this;
+        }
+
+
+        public ProcessSubmodelTemplateProcessorConfig build() {
+            ProcessSubmodelTemplateProcessorConfig config = new ProcessSubmodelTemplateProcessorConfig();
+
+            config.setDataCollectionConfig(dataCollectionConfig);
+            config.setDigitalTaggingConfig(digitalTaggingConfig);
+            config.setMaterialFlowConfig(materialFlowConfig);
+            config.setScesConfig(scesConfig);
+            config.setPreferredLanguage(preferredLanguage);
+
+            return config;
+        }
+    }
 }

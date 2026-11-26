@@ -55,8 +55,8 @@ public class TemplateHelperTest {
                 "description[0]",
                 "foo@en",
                 x -> {
-                    x.getDescription().get(0).setText("foo");
-                    x.getDescription().get(0).setLanguage("en");
+                    x.getDescription().getFirst().setText("foo");
+                    x.getDescription().getFirst().setLanguage("en");
                 });
         // from other implementations
         List<? extends AbstractLangString> differentLangStringTypes = List.of(
@@ -86,8 +86,8 @@ public class TemplateHelperTest {
                     "description[0]",
                     langStringType,
                     x -> {
-                        x.getDescription().get(0).setText(langStringType.getText());
-                        x.getDescription().get(0).setLanguage(langStringType.getLanguage());
+                        x.getDescription().getFirst().setText(langStringType.getText());
+                        x.getDescription().getFirst().setLanguage(langStringType.getLanguage());
                     });
         }
         assertSetValue(
@@ -138,7 +138,7 @@ public class TemplateHelperTest {
                         .build(),
                 "qualifiers[0].kind",
                 "ConceptQualifier",
-                x -> x.getQualifiers().get(0).setKind(QualifierKind.CONCEPT_QUALIFIER));
+                x -> x.getQualifiers().getFirst().setKind(QualifierKind.CONCEPT_QUALIFIER));
     }
 
 

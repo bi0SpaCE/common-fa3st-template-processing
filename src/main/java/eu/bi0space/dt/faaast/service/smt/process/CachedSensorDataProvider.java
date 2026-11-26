@@ -15,6 +15,7 @@
 package eu.bi0space.dt.faaast.service.smt.process;
 
 import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.JsonDeserializer;
@@ -23,10 +24,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.module.SimpleModule;
 import de.fraunhofer.iosb.ilt.faaast.service.util.EncodingHelper;
 import de.fraunhofer.iosb.ilt.faaast.service.util.StringHelper;
-import eu.bi0space.aas.templating.parser.expression.value.DateTimeValue;
-import eu.bi0space.aas.templating.parser.expression.value.NumberValue;
-import eu.bi0space.aas.templating.parser.expression.value.TimeSeriesValue;
-import eu.bi0space.aas.templating.parser.expression.value.Value;
+import eu.bi0space.aas.templating.model.expression.value.TimeSeriesValue;
+import eu.bi0space.aas.templating.model.expression.value.Value;
 import eu.bi0space.dt.faaast.service.smt.process.config.DCOFConfig;
 import java.io.IOException;
 import java.net.URI;
@@ -34,14 +33,11 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 import org.eclipse.digitaltwin.aas4j.v3.model.OperationVariable;
 import org.eclipse.digitaltwin.aas4j.v3.model.Property;
 
@@ -55,7 +51,7 @@ public class CachedSensorDataProvider {
     private final Instant start;
     private final Instant end;
     private final DCOFConfig config;
-    private final Map<String, Map<Instant, Double>> sensorData = new HashMap<>();
+    private final Map<String, TimeSeriesValue> sensorData = new HashMap<>();
     private final ObjectMapper mapper = new ObjectMapper().registerModule(new SimpleModule().addDeserializer(Map.class, new SensorDataDeserializer()));
 
     private CachedSensorDataProvider(Instant start, Instant end, DCOFConfig config) {
@@ -77,35 +73,37 @@ public class CachedSensorDataProvider {
         CachedSensorDataProvider provider = new CachedSensorDataProvider(start, end, config);
         return x -> {
             if (Objects.isNull(x) || x.length == 0) {
-                return new TimeSeriesValue<NumberValue>(Map.of());
+                return new TimeSeriesValue(Map.of());
             }
-            if (x.length != 1) {
-                throw new IllegalArgumentException(String.format("invalid number of arguments (expected: 1, actual: %d)", x.length));
-            }
-            OperationVariable input = x[0];
-            if (Objects.isNull(input) || Objects.isNull(input.getValue())) {
-                throw new IllegalArgumentException("invalid input: null");
-            }
-            if (!Objects.equals("id", input.getValue().getIdShort())) {
-                throw new IllegalArgumentException(String.format("invalid argument name(expected: id, actual: %s)", input.getValue().getIdShort()));
-            }
-            if (!Property.class.isInstance(input.getValue())) {
-                throw new IllegalArgumentException(String.format("invalid argument type(expected: Property, actual: %s)", input.getValue().getClass().getSimpleName()));
-            }
-            String sensorId = ((Property) input.getValue()).getValue();
+            String sensorId = getSensorId(x);
             if (StringHelper.isBlank(sensorId)) {
-                throw new IllegalArgumentException("invalid sensorId (expected: non-empty)");
+                throw new IllegalArgumentException(String.format("invalid sensorId (expected: non-empty, actual: %s)", sensorId));
             }
             // TODO accept two parameters: id, property
-            return new TimeSeriesValue<>(provider.getSensorData(sensorId).entrySet().stream()
-                    .collect(Collectors.toMap(
-                            measurement -> new DateTimeValue(LocalDateTime.ofInstant(measurement.getKey(), ZoneOffset.UTC)),
-                            measurement -> new NumberValue(measurement.getValue()))));
+            return provider.getSensorData(sensorId);
         };
     }
 
 
-    private Map<Instant, Double> getSensorData(String sensorID) {
+    private static String getSensorId(OperationVariable[] x) {
+        if (x.length != 1) {
+            throw new IllegalArgumentException(String.format("invalid number of arguments (expected: 1, actual: %d)", x.length));
+        }
+        OperationVariable input = x[0];
+        if (Objects.isNull(input) || Objects.isNull(input.getValue())) {
+            throw new IllegalArgumentException("invalid input: null");
+        }
+        if (!Objects.equals("id", input.getValue().getIdShort())) {
+            throw new IllegalArgumentException(String.format("invalid argument name(expected: id, actual: %s)", input.getValue().getIdShort()));
+        }
+        if (!(input.getValue() instanceof Property)) {
+            throw new IllegalArgumentException(String.format("invalid argument type(expected: Property, actual: %s)", input.getValue().getClass().getSimpleName()));
+        }
+        return ((Property) input.getValue()).getValue();
+    }
+
+
+    private TimeSeriesValue getSensorData(String sensorID) {
         if (!sensorData.containsKey(sensorID)) {
             sensorData.put(sensorID, fetchSensorData(sensorID));
         }
@@ -113,10 +111,9 @@ public class CachedSensorDataProvider {
     }
 
 
-    private Map<Instant, Double> fetchSensorData(String sensorId) {
-        HttpClient client = HttpClient.newHttpClient();
+    private TimeSeriesValue fetchSensorData(String sensorId) {
         URI uri = URI.create(String.format("%s/measurements?sensor=%s&start=%s&end=%s",
-                config.getRestEndpoint(),
+                stripRight(config.restEndpoint(), "/"),
                 EncodingHelper.urlEncode(sensorId),
                 EncodingHelper.urlEncode(DateTimeFormatter.ISO_INSTANT.format(start)),
                 EncodingHelper.urlEncode(DateTimeFormatter.ISO_INSTANT.format(end))));
@@ -124,10 +121,11 @@ public class CachedSensorDataProvider {
                 .uri(uri)
                 .GET()
                 .build();
-        try {
-            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> response;
+        try (HttpClient client = HttpClient.newHttpClient()) {
+            response = client.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() == 200) {
-                return mapper.readValue(response.body(), new TypeReference<Map<Instant, Double>>() {});
+                return parseTimeSeries(response.body());
             }
             else {
                 throw new RuntimeException(String.format("failed to read sensor data (sensorID: %s, status code: %d, response: %s)",
@@ -136,12 +134,12 @@ public class CachedSensorDataProvider {
                         response.body()));
             }
         }
-        catch (Exception e) {
-            throw new RuntimeException(
-                    String.format("failed to read sensor data (sensorID: %s, reason: %s)",
-                            sensorId,
-                            e.getMessage()),
-                    e);
+        catch (IOException e) {
+            throw new RuntimeException(String.format("failed to read sensor data (uri: %s, sensorID: %s)", uri, sensorId), e);
+        }
+        catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException(String.format("failed to read sensor data (uri: %s, sensorID: %s)", uri, sensorId), e);
         }
     }
 
@@ -161,4 +159,19 @@ public class CachedSensorDataProvider {
             return map;
         }
     }
+
+    private TimeSeriesValue parseTimeSeries(String timeSeriesString) {
+        try {
+            return new TimeSeriesValue(mapper.readValue(timeSeriesString, new TypeReference<Map<Instant, Double>>() {}));
+        }
+        catch (JsonProcessingException e) {
+            throw new RuntimeException(String.format("failed to parse sensor data (rawData: %s)", timeSeriesString), e);
+        }
+    }
+
+
+    private String stripRight(String s, String suffix) {
+        return s.endsWith(suffix) ? s.substring(0, s.length() - 1) : s;
+    }
+
 }
