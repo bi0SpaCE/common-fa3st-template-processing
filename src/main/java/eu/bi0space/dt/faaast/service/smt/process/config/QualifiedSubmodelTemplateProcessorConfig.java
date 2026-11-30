@@ -16,13 +16,15 @@ package eu.bi0space.dt.faaast.service.smt.process.config;
 
 import de.fraunhofer.iosb.ilt.faaast.service.submodeltemplate.SubmodelTemplateProcessorConfig;
 import eu.bi0space.dt.faaast.service.smt.process.ProcessSubmodelTemplateProcessor;
+import eu.bi0space.dt.faaast.service.smt.process.QualifiedSubmodelTemplateProcessor;
+
 import java.util.Objects;
 
 
 /**
  * Configuration class for {@link ProcessSubmodelTemplateProcessor}.
  */
-public class ProcessSubmodelTemplateProcessorConfig extends SubmodelTemplateProcessorConfig<ProcessSubmodelTemplateProcessor> {
+public class QualifiedSubmodelTemplateProcessorConfig extends SubmodelTemplateProcessorConfig<QualifiedSubmodelTemplateProcessor> {
 
     private DCOFConfig dataCollectionConfig;
     private DigitalTaggingConfig digitalTaggingConfig;
@@ -88,7 +90,7 @@ public class ProcessSubmodelTemplateProcessorConfig extends SubmodelTemplateProc
         if (o == null || getClass() != o.getClass()) {
             return false;
         }
-        ProcessSubmodelTemplateProcessorConfig other = (ProcessSubmodelTemplateProcessorConfig) o;
+        QualifiedSubmodelTemplateProcessorConfig other = (QualifiedSubmodelTemplateProcessorConfig) o;
         return Objects.equals(dataCollectionConfig, other.dataCollectionConfig)
                 && Objects.equals(digitalTaggingConfig, other.digitalTaggingConfig)
                 && Objects.equals(materialFlowConfig, other.materialFlowConfig)
@@ -147,8 +149,8 @@ public class ProcessSubmodelTemplateProcessorConfig extends SubmodelTemplateProc
         }
 
 
-        public ProcessSubmodelTemplateProcessorConfig build() {
-            ProcessSubmodelTemplateProcessorConfig config = new ProcessSubmodelTemplateProcessorConfig();
+        public QualifiedSubmodelTemplateProcessorConfig build() {
+            QualifiedSubmodelTemplateProcessorConfig config = new QualifiedSubmodelTemplateProcessorConfig();
 
             config.setDataCollectionConfig(dataCollectionConfig);
             config.setDigitalTaggingConfig(digitalTaggingConfig);

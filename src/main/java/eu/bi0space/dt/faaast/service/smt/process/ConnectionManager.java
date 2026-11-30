@@ -42,16 +42,20 @@ import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElementCollection;
  * Manages connections for property synchronization and operation invocation.
  */
 public class ConnectionManager {
-    private final ServiceContext serviceContext;
-    private final DCOFConfig config;
+    private ServiceContext serviceContext;
+    private DCOFConfig config;
     private final Map<String, OperationInfo> operationImplementations;
     private final Map<Reference, AssetConnectionConfig> propertyMappings = new HashMap<>();
     private final Map<Reference, OperationInfo> operationMappings = new HashMap<>();
 
-    public ConnectionManager(ServiceContext serviceContext, DCOFConfig config, Map<String, OperationInfo> operationImplementations) {
+    public ConnectionManager(Map<String, OperationInfo> operationImplementations) {
+        this.operationImplementations = operationImplementations;
+    }
+
+
+    public void init(ServiceContext serviceContext, DCOFConfig config) {
         this.serviceContext = serviceContext;
         this.config = config;
-        this.operationImplementations = operationImplementations;
     }
 
 

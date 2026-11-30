@@ -41,7 +41,7 @@ import de.fraunhofer.iosb.ilt.faaast.service.util.StringHelper;
 import eu.bi0space.dt.faaast.service.smt.process.config.DCOFConfig;
 import eu.bi0space.dt.faaast.service.smt.process.config.DigitalTaggingConfig;
 import eu.bi0space.dt.faaast.service.smt.process.config.MFTConfig;
-import eu.bi0space.dt.faaast.service.smt.process.config.ProcessSubmodelTemplateProcessorConfig;
+import eu.bi0space.dt.faaast.service.smt.process.config.QualifiedSubmodelTemplateProcessorConfig;
 import eu.bi0space.dt.faaast.service.smt.process.config.SCESConfig;
 import eu.bi0space.dt.faaast.service.smt.process.exception.MissingUserInputException;
 import eu.bi0space.dt.faaast.service.smt.process.exception.TemplateException;
@@ -69,7 +69,6 @@ import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Function;
-import javax.annotation.Nullable;
 import org.eclipse.digitaltwin.aas4j.v3.model.AssetAdministrationShell;
 import org.eclipse.digitaltwin.aas4j.v3.model.DataTypeDefXsd;
 import org.eclipse.digitaltwin.aas4j.v3.model.KeyTypes;
@@ -690,13 +689,13 @@ public class ProcessSubmodelTemplateProcessorTest {
     }
 
 
-    private static ProcessSubmodelTemplateProcessorConfig processorConfig(URI dcofEndpoint) {
+    private static QualifiedSubmodelTemplateProcessorConfig processorConfig(URI dcofEndpoint) {
         return processorConfig(dcofEndpoint, null);
     }
 
 
-    private static ProcessSubmodelTemplateProcessorConfig processorConfig(URI dcofEndpoint, String preferredLanguage) {
-        return ProcessSubmodelTemplateProcessorConfig.builder()
+    private static QualifiedSubmodelTemplateProcessorConfig processorConfig(URI dcofEndpoint, String preferredLanguage) {
+        return QualifiedSubmodelTemplateProcessorConfig.builder()
                 .dataCollectionConfig(DCOFConfig.builder()
                         .restEndpoint(dcofEndpoint.toString())
                         .mqttEndpoint(DCOF_MQTT_ENDPOINT)
@@ -945,7 +944,7 @@ public class ProcessSubmodelTemplateProcessorTest {
         }
 
         public static TestUnit property(String expression, Function<Submodel, Object> expectedResultAccessor, String targetField, Function<Referable, Object> targetAccessor,
-                                        @Nullable String idShort) {
+                                        String idShort) {
             return new TestUnit(ExpressionHelper.expression(idShort, targetField, expression), expression, expectedResultAccessor, targetField, targetAccessor, idShort);
         }
 
@@ -975,7 +974,7 @@ public class ProcessSubmodelTemplateProcessorTest {
         }
 
 
-        static ProcessingEnvironment start(byte[] batchTemplate, ProcessSubmodelTemplateProcessorConfig config)
+        static ProcessingEnvironment start(byte[] batchTemplate, QualifiedSubmodelTemplateProcessorConfig config)
                 throws ConfigurationException, EndpointException {
             Submodel processSubmodel = ProcessDT.processDT(batchTemplate, new byte[0]);
             CollectingPersistenceListener persistence = new CollectingPersistenceListener(processSubmodel, BatchDT.holderFor(processSubmodel));
