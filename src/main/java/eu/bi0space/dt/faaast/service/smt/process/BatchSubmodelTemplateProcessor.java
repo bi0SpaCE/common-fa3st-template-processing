@@ -14,6 +14,14 @@
  */
 package eu.bi0space.dt.faaast.service.smt.process;
 
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_CREATE_DPP_BATCH_ID_ID_SHORT;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_CREATE_DPP_DPP_ENDPOINT_ID_SHORT;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_END_ID_SHORT;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_START_ID_SHORT;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_USER_PROVIDED_PROPERTIES_ID_SHORT;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.PROCESS_BATCH_DT_TEMPLATE_SEMANTIC_ID;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.SMT_BATCH_DPP_SEMANTIC_ID;
+
 import com.google.common.net.MediaType;
 import de.fraunhofer.iosb.ilt.faaast.service.dataformat.DeserializationException;
 import de.fraunhofer.iosb.ilt.faaast.service.dataformat.EnvironmentSerializationManager;
@@ -25,10 +33,16 @@ import de.fraunhofer.iosb.ilt.faaast.service.model.serialization.DataFormat;
 import de.fraunhofer.iosb.ilt.faaast.service.util.EnvironmentHelper;
 import de.fraunhofer.iosb.ilt.faaast.service.util.ReferenceBuilder;
 import de.fraunhofer.iosb.ilt.faaast.service.util.ReferenceHelper;
+import eu.bi0space.aas.templating.context.EvaluationContextImpl;
+import eu.bi0space.aas.templating.context.scope.DppContext;
 import eu.bi0space.dt.faaast.service.smt.process.exception.MissingUserInputException;
 import eu.bi0space.dt.faaast.service.smt.process.exception.TemplateException;
 import eu.bi0space.dt.faaast.service.smt.process.model.LambdaConnectionOperationInfo;
 import eu.bi0space.dt.faaast.service.smt.process.model.OperationInfo;
+import java.io.ByteArrayInputStream;
+import java.time.Instant;
+import java.util.Map;
+import java.util.Objects;
 import org.eclipse.digitaltwin.aas4j.v3.model.AssetAdministrationShell;
 import org.eclipse.digitaltwin.aas4j.v3.model.Blob;
 import org.eclipse.digitaltwin.aas4j.v3.model.DataTypeDefXsd;
@@ -44,20 +58,6 @@ import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultSubmodelElementList;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.ByteArrayInputStream;
-import java.time.Instant;
-import java.util.Map;
-import java.util.Objects;
-
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_CREATE_DPP_BATCH_ID_ID_SHORT;
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_CREATE_DPP_DPP_ENDPOINT_ID_SHORT;
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_END_ID_SHORT;
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_START_ID_SHORT;
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_USER_PROVIDED_PROPERTIES_ID_SHORT;
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.PROCESS_BATCH_DT_TEMPLATE_SEMANTIC_ID;
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.SMT_BATCH_DPP_SEMANTIC_ID;
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.SMT_BATCH_SEMANTIC_ID;
-
 
 /**
  * Implementation of {@link QualifiedSubmodelTemplateProcessor} for process submodel templates.
@@ -71,15 +71,17 @@ public class BatchSubmodelTemplateProcessor extends QualifiedSubmodelTemplatePro
         return Objects.nonNull(submodel) && ReferenceHelper.equals(submodel.getSemanticId(), Constants.SMT_BATCH_SEMANTIC_ID);
     }
 
+
     @Override
     protected Map<String, OperationInfo> getOperationImplementations() {
         return Map.of(Constants.BATCH_CREATE_DPP_ID_SHORT, new LambdaConnectionOperationInfo(this::createDPPOperation));
     }
 
+
     private OperationVariable[] createDPPOperation(Submodel process, OperationVariable[] input, OperationVariable[] inoutput) {
 
         if (Objects.isNull(input) || input.length == 0) {
-            throw new IllegalArgumentException("missing input arguments (expected: 3, found: 0)");
+            throw new IllegalArgumentException("missing input arguments (expected: 1, found: 0)");
         }
         String batchId = getMandatoryProperty(BATCH_CREATE_DPP_BATCH_ID_ID_SHORT, DataTypeDefXsd.STRING, input).getValue();
         Map<Reference, String> userProvidedPropertyValues = userProvidedPropertiesFromAas(
@@ -119,6 +121,7 @@ public class BatchSubmodelTemplateProcessor extends QualifiedSubmodelTemplatePro
         }
     }
 
+
     private Environment instantiateDPPTemplate(String processSubmodelId, String batchId, Map<Reference, String> userProvidedPropertyValues)
             throws AmbiguousElementException, DeserializationException, ResourceNotFoundException {
         // get batch SM
@@ -137,14 +140,23 @@ public class BatchSubmodelTemplateProcessor extends QualifiedSubmodelTemplatePro
                 .filter(x -> ReferenceHelper.equals(x.getSemanticId(), SMT_BATCH_DPP_SEMANTIC_ID))
                 .findFirst()
                 .orElseThrow(() -> new TemplateException(String.format("batch DPP template must contain exactly one submodel with semanticId '%s'",
-                        ReferenceHelper.asString(SMT_BATCH_SEMANTIC_ID))));
+                        ReferenceHelper.asString(SMT_BATCH_DPP_SEMANTIC_ID))));
 
         // get batch metadata
         Instant start = Instant.parse(valueFrom(batchSubmodel, BATCH_START_ID_SHORT));
         Instant end = Instant.parse(valueFrom(batchSubmodel, BATCH_END_ID_SHORT));
         // TODO instantiateTemplate should accept List<Submodel> sourcesOfTruth and Submodel toInstantiate
-        return instantiateTemplate(batchSubmodel, dppSubmodel, template, start, end, userProvidedPropertyValues);
+        EvaluationContextImpl evaluationContext = new EvaluationContextImpl(
+                DppContext.builder()
+                        .process(processSubmodel)
+                        .batch(batchSubmodel)
+                        .dpp(dppSubmodel)
+                        .build(),
+                serviceContext);
+
+        return instantiateTemplate(evaluationContext, template, start, end, userProvidedPropertyValues);
     }
+
 
     private String valueFrom(Submodel submodel, String rootIdShort) throws ResourceNotFoundException {
         return EnvironmentHelper.resolve(ReferenceBuilder.forSubmodel(submodel.getId(), rootIdShort), submodel, Property.class)

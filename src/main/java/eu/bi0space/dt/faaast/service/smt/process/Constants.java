@@ -116,7 +116,6 @@ public class Constants {
     // SMT Batch DPP
     public static final Reference SMT_BATCH_DPP_SEMANTIC_ID = smtBatchDPP("");
 
-
     // Qualifiers
     public static final Reference QUALIFIER_SMT_CARDINALITY_SEMANTIC_ID = ReferenceBuilder.global("https://admin-shell.io/SubmodelTemplates/Cardinality/1/0");
     public static final String QUALIFIER_SMT_CARDINALITY_TYPE = "SMT/Cardinality";

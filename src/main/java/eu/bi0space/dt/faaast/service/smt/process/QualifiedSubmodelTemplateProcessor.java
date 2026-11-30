@@ -14,6 +14,12 @@
  */
 package eu.bi0space.dt.faaast.service.smt.process;
 
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_TAG_ID_SHORT;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_TAG_SEMANTIC_ID;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.ID_PLACEHOLER;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.PROCESS_QR_BATCH_ID_ID_SHORT;
+import static eu.bi0space.dt.faaast.service.smt.process.Constants.PROCESS_QR_QR_CODE_ID_SHORT;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -23,14 +29,12 @@ import de.fraunhofer.iosb.ilt.faaast.service.assetconnection.http.provider.confi
 import de.fraunhofer.iosb.ilt.faaast.service.assetconnection.http.provider.config.HttpOperationProviderConfig;
 import de.fraunhofer.iosb.ilt.faaast.service.assetconnection.http.util.HttpConstants;
 import de.fraunhofer.iosb.ilt.faaast.service.config.CoreConfig;
-import de.fraunhofer.iosb.ilt.faaast.service.dataformat.DeserializationException;
 import de.fraunhofer.iosb.ilt.faaast.service.endpoint.http.HttpEndpoint;
 import de.fraunhofer.iosb.ilt.faaast.service.model.Interface;
 import de.fraunhofer.iosb.ilt.faaast.service.model.TypedInMemoryFile;
 import de.fraunhofer.iosb.ilt.faaast.service.model.api.modifier.QueryModifier;
 import de.fraunhofer.iosb.ilt.faaast.service.model.api.paging.Page;
 import de.fraunhofer.iosb.ilt.faaast.service.model.api.paging.PagingInfo;
-import de.fraunhofer.iosb.ilt.faaast.service.model.exception.AmbiguousElementException;
 import de.fraunhofer.iosb.ilt.faaast.service.model.exception.PersistenceException;
 import de.fraunhofer.iosb.ilt.faaast.service.model.exception.ResourceNotFoundException;
 import de.fraunhofer.iosb.ilt.faaast.service.model.http.HttpMethod;
@@ -43,7 +47,6 @@ import de.fraunhofer.iosb.ilt.faaast.service.util.ReferenceHelper;
 import de.fraunhofer.iosb.ilt.faaast.service.util.StringHelper;
 import eu.bi0space.aas.templating.TemplatingEngine;
 import eu.bi0space.aas.templating.context.EvaluationContextImpl;
-import eu.bi0space.aas.templating.context.scope.TemplateContext;
 import eu.bi0space.aas.templating.exception.EnvironmentCommunicationException;
 import eu.bi0space.aas.templating.exception.MalformedTemplateExpressionException;
 import eu.bi0space.aas.templating.model.expression.value.Value;
@@ -56,29 +59,6 @@ import eu.bi0space.dt.faaast.service.smt.process.model.TracingData;
 import eu.bi0space.dt.faaast.service.smt.process.util.AasEnumHelper;
 import eu.bi0space.dt.faaast.service.smt.process.util.FileExtensionHelper;
 import eu.bi0space.dt.faaast.service.smt.process.util.TemplateHelper;
-import org.eclipse.digitaltwin.aas4j.v3.model.AbstractLangString;
-import org.eclipse.digitaltwin.aas4j.v3.model.AssetAdministrationShell;
-import org.eclipse.digitaltwin.aas4j.v3.model.DataTypeDefXsd;
-import org.eclipse.digitaltwin.aas4j.v3.model.Environment;
-import org.eclipse.digitaltwin.aas4j.v3.model.File;
-import org.eclipse.digitaltwin.aas4j.v3.model.OperationVariable;
-import org.eclipse.digitaltwin.aas4j.v3.model.Property;
-import org.eclipse.digitaltwin.aas4j.v3.model.Qualifiable;
-import org.eclipse.digitaltwin.aas4j.v3.model.Referable;
-import org.eclipse.digitaltwin.aas4j.v3.model.Reference;
-import org.eclipse.digitaltwin.aas4j.v3.model.Submodel;
-import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElement;
-import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElementCollection;
-import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElementList;
-import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultBlob;
-import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultFile;
-import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultOperationVariable;
-import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultProperty;
-import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultSubmodelElementCollection;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.BeanUtils;
-
 import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -103,12 +83,28 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_TAG_ID_SHORT;
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.BATCH_TAG_SEMANTIC_ID;
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.ID_PLACEHOLER;
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.PROCESS_QR_BATCH_ID_ID_SHORT;
-import static eu.bi0space.dt.faaast.service.smt.process.Constants.PROCESS_QR_QR_CODE_ID_SHORT;
+import org.eclipse.digitaltwin.aas4j.v3.model.AbstractLangString;
+import org.eclipse.digitaltwin.aas4j.v3.model.AssetAdministrationShell;
+import org.eclipse.digitaltwin.aas4j.v3.model.DataTypeDefXsd;
+import org.eclipse.digitaltwin.aas4j.v3.model.Environment;
+import org.eclipse.digitaltwin.aas4j.v3.model.File;
+import org.eclipse.digitaltwin.aas4j.v3.model.OperationVariable;
+import org.eclipse.digitaltwin.aas4j.v3.model.Property;
+import org.eclipse.digitaltwin.aas4j.v3.model.Qualifiable;
+import org.eclipse.digitaltwin.aas4j.v3.model.Referable;
+import org.eclipse.digitaltwin.aas4j.v3.model.Reference;
+import org.eclipse.digitaltwin.aas4j.v3.model.Submodel;
+import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElement;
+import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElementCollection;
+import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElementList;
+import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultBlob;
+import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultFile;
+import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultOperationVariable;
+import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultProperty;
+import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultSubmodelElementCollection;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.BeanUtils;
 
 
 /**
@@ -138,6 +134,7 @@ public abstract class QualifiedSubmodelTemplateProcessor implements SubmodelTemp
         this.connectionManager.init(serviceContext, config.getDataCollectionConfig());
     }
 
+
     @Override
     public boolean add(Submodel submodel) {
         submodels.put(submodel.getId(), submodel);
@@ -145,6 +142,7 @@ public abstract class QualifiedSubmodelTemplateProcessor implements SubmodelTemp
         connectionManager.syncPropertySubscriptions(submodel);
         return false;
     }
+
 
     @Override
     public boolean update(Submodel submodel) {
@@ -154,6 +152,7 @@ public abstract class QualifiedSubmodelTemplateProcessor implements SubmodelTemp
         return false;
     }
 
+
     @Override
     public boolean delete(Submodel submodel) {
         submodels.remove(submodel.getId());
@@ -161,10 +160,12 @@ public abstract class QualifiedSubmodelTemplateProcessor implements SubmodelTemp
         return false;
     }
 
+
     @Override
     public QualifiedSubmodelTemplateProcessorConfig asConfig() {
         return config;
     }
+
 
     protected Map<String, OperationInfo> getAllOperations() {
         Map<String, OperationInfo> operations = new HashMap<>(defaultOperationImplementations());
@@ -172,7 +173,9 @@ public abstract class QualifiedSubmodelTemplateProcessor implements SubmodelTemp
         return operations;
     }
 
+
     protected abstract Map<String, OperationInfo> getOperationImplementations();
+
 
     protected HttpAssetConnectionConfig scesConnection(Reference reference) {
         try {
@@ -194,17 +197,21 @@ public abstract class QualifiedSubmodelTemplateProcessor implements SubmodelTemp
         }
     }
 
+
     private Map<String, OperationInfo> defaultOperationImplementations() {
         return Map.of(Constants.PROCESS_SCES_OPERATION_ID_SHORT, new AssetConnectionOperationInfo(this::scesConnection));
     }
+
 
     protected Property getMandatoryProperty(String idShort, DataTypeDefXsd datatype, OperationVariable[] input) {
         return getMandatoryProperty(idShort, datatype, Stream.of(input).map(OperationVariable::getValue).toList());
     }
 
+
     protected <T extends SubmodelElement> T getMandatoryElement(String idShort, OperationVariable[] input, Class<T> type) {
         return getMandatoryElement(idShort, Stream.of(input).map(OperationVariable::getValue).toList(), type);
     }
+
 
     protected Property getMandatoryProperty(String idShort, DataTypeDefXsd datatype, List<? extends SubmodelElement> elements) {
         return getOptionalProperty(idShort, datatype, elements)
@@ -214,6 +221,7 @@ public abstract class QualifiedSubmodelTemplateProcessor implements SubmodelTemp
                         datatype)));
     }
 
+
     protected <T extends SubmodelElement> T getMandatoryElement(String idShort, List<? extends SubmodelElement> elements, Class<T> type) {
         return getOptionalElement(idShort, elements, type)
                 .orElseThrow(() -> new IllegalArgumentException(String.format(
@@ -221,6 +229,7 @@ public abstract class QualifiedSubmodelTemplateProcessor implements SubmodelTemp
                         idShort,
                         type)));
     }
+
 
     protected Optional<Property> getOptionalProperty(String idShort, DataTypeDefXsd datatype, List<? extends SubmodelElement> elements) {
         return elements.stream()
@@ -231,6 +240,7 @@ public abstract class QualifiedSubmodelTemplateProcessor implements SubmodelTemp
                 .filter(x -> Objects.equals(x.getValueType(), datatype) || (DataTypeDefXsd.STRING == datatype && Objects.isNull(x.getValueType())))
                 .findFirst();
     }
+
 
     protected <T extends SubmodelElement> Optional<T> getOptionalElement(String idShort, List<? extends SubmodelElement> elements, Class<T> type) {
         for (SubmodelElement x: elements) {
@@ -244,6 +254,7 @@ public abstract class QualifiedSubmodelTemplateProcessor implements SubmodelTemp
         return Optional.empty();
     }
 
+
     protected static Instant parseDateTime(String dateTime) {
         try {
             OffsetDateTime odt = OffsetDateTime.parse(dateTime);
@@ -254,6 +265,7 @@ public abstract class QualifiedSubmodelTemplateProcessor implements SubmodelTemp
             return ldt.toInstant(ZoneOffset.UTC);
         }
     }
+
 
     protected void fetchAndAddTag(Submodel batchSubmodel, String batchId) throws PersistenceException {
         File tagFile;
@@ -273,6 +285,7 @@ public abstract class QualifiedSubmodelTemplateProcessor implements SubmodelTemp
         tagFile.setValue(tag.getPath());
         serviceContext.getFileStorage().save(tag);
     }
+
 
     protected TracingData getMaterialFlowTracingData(String batchId) throws PersistenceException {
         try {
@@ -297,6 +310,7 @@ public abstract class QualifiedSubmodelTemplateProcessor implements SubmodelTemp
             throw new RuntimeException(String.format("failed to generate tag (reason: %s)", e.getMessage()), e);
         }
     }
+
 
     protected List<SubmodelElement> userProvidedPropertiesAsAas(Map<Reference, Property> userProvidedProperties) {
         return userProvidedProperties.entrySet().stream()
@@ -334,6 +348,7 @@ public abstract class QualifiedSubmodelTemplateProcessor implements SubmodelTemp
                 }).collect(Collectors.toList());
     }
 
+
     protected Map<Reference, String> userProvidedPropertiesFromAas(SubmodelElementList list) {
         if (Objects.isNull(list) || list.getValue().isEmpty()) {
             return Map.of();
@@ -354,12 +369,14 @@ public abstract class QualifiedSubmodelTemplateProcessor implements SubmodelTemp
                 .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
+
     protected static Map<Reference, Property> toReferences(List<Property> properties, Environment template) {
         return properties.stream()
                 .collect(Collectors.toMap(
                         x -> findReference(x, template),
                         x -> x));
     }
+
 
     protected static Reference findReference(Property property, Environment template) {
         return template.getSubmodels().stream()
@@ -371,6 +388,7 @@ public abstract class QualifiedSubmodelTemplateProcessor implements SubmodelTemp
                         "failed to determine reference for user-provided property (idShort: %s)",
                         property.getIdShort())));
     }
+
 
     protected String getPreferredLanguageValue(List<? extends AbstractLangString> values) {
         if (Objects.isNull(values) || values.isEmpty()) {
@@ -389,6 +407,7 @@ public abstract class QualifiedSubmodelTemplateProcessor implements SubmodelTemp
 
     }
 
+
     protected void save(Environment environment) {
         try {
             environment.getAssetAdministrationShells().forEach(LambdaExceptionHelper.rethrowConsumer(serviceContext.getPersistence()::save));
@@ -400,6 +419,7 @@ public abstract class QualifiedSubmodelTemplateProcessor implements SubmodelTemp
         }
     }
 
+
     protected void save(AssetAdministrationShell shell) {
         try {
             serviceContext.getPersistence().save(shell);
@@ -408,6 +428,7 @@ public abstract class QualifiedSubmodelTemplateProcessor implements SubmodelTemp
             //
         }
     }
+
 
     protected OperationVariable[] createQrOperation(Submodel process, OperationVariable[] input, OperationVariable[] inoutput) {
         if (Objects.isNull(input) || input.length == 0) {
@@ -426,6 +447,7 @@ public abstract class QualifiedSubmodelTemplateProcessor implements SubmodelTemp
         };
     }
 
+
     protected String getSubmodelEndpoint(String submodelId) {
         return serviceContext.getEndpoints().stream()
                 .filter(HttpEndpoint.class::isInstance)
@@ -440,6 +462,7 @@ public abstract class QualifiedSubmodelTemplateProcessor implements SubmodelTemp
                 .getProtocolInformation()
                 .getHref();
     }
+
 
     protected TypedInMemoryFile generateTag(String batchId) {
         try {
@@ -485,6 +508,7 @@ public abstract class QualifiedSubmodelTemplateProcessor implements SubmodelTemp
         }
     }
 
+
     protected AssetAdministrationShell findParent(String submodelId) throws PersistenceException {
         Reference submodelReference = ReferenceBuilder.forSubmodel(submodelId);
         String cursor = null;
@@ -502,69 +526,23 @@ public abstract class QualifiedSubmodelTemplateProcessor implements SubmodelTemp
         throw new IllegalArgumentException(String.format("No parent AAS found for submodel (submodelId: %s)", submodelId));
     }
 
-    protected Environment instantiateTemplate(Submodel processSubmodel,
-                                              Submodel batchSubmodel,
-                                              Environment template,
-                                              Instant batchStart,
-                                              Instant batchEnd,
-                                              Map<Reference, String> userProvidedPropertyValues)
-            throws AmbiguousElementException, DeserializationException {
+
+    protected Environment instantiateTemplate(EvaluationContextImpl evaluationContext, Environment template, Instant batchStart, Instant batchEnd,
+                                              Map<Reference, String> userProvidedPropertyValues) {
         if (Objects.isNull(template)
                 || template.getSubmodels().isEmpty()
                 || template.getAssetAdministrationShells().size() > 1) {
             throw new TemplateException("templates must contain at least 1 submodel and at most 1 AAS");
         }
-        // find all user-provided properties
-        //  request values for user-provided properties
-        //  fill user-provided properties
-        // find all expressions
-        //  evaluate each
-        //  update values
-        // create new submodel
-        // find user provided properties not present in process and batchDT
-        // if needed, ask user for user-provided properties
-        // register $sensor method
-        // find all expressions & eval
-        // only request missing user provided properites
-        // if user input required, write required to inout variables and throw exception
-        //   how to do this? introduce intarnal exception
-        List<Property> definedUserProvidedProperties = TemplateHelper.findUserProvidedProperties(template);
-        // find which ones are missing
-        // if missing, throw
-        Map<Reference, Property> resolvedActualUserProvidedProperties;
-        try {
-            resolvedActualUserProvidedProperties = EnvironmentHelper.resolve(userProvidedPropertyValues.keySet(), template, Property.class);
-        }
-        catch (ResourceNotFoundException e) {
-            throw new TemplateException("user-provided property not found", e);
-        }
-        resolvedActualUserProvidedProperties.forEach((reference, property) -> {
-            if (definedUserProvidedProperties.stream().noneMatch(defined -> defined == property)) {
-                throw new TemplateException(String.format(
-                        "user-provided property not found (idShort: %s, value: %s)",
-                        property.getIdShort(),
-                        property.getValue()));
-            }
-            property.setValue(userProvidedPropertyValues.get(reference));
-        });
-        // check if any required parameter is not provided
-        List<Property> missingRequiredUserProvidedProperties = definedUserProvidedProperties.stream()
-                .filter(x -> StringHelper.isBlank(x.getValue()))
-                .filter(defined -> resolvedActualUserProvidedProperties.values().stream().noneMatch(provided -> defined == provided))
-                .toList();
-        if (!missingRequiredUserProvidedProperties.isEmpty()) {
-            throw new MissingUserInputException(toReferences(missingRequiredUserProvidedProperties, template));
-        }
-        // replace ${id} in IDs
-        resolveIdPlaceholder(template);
+        handleUserProvidedProperties(template, userProvidedPropertyValues);
+        resolveIdPlaceholders(template);
 
-        // resolve Expressions
-        EvaluationContextImpl evaluationContext = new EvaluationContextImpl(
-                TemplateContext.builder()
-                        .process(processSubmodel)
-                        .batch(batchSubmodel)
-                        .build(),
-                serviceContext);
+        return resolveExpressions(template, evaluationContext, batchStart, batchEnd);
+
+    }
+
+
+    private Environment resolveExpressions(Environment template, EvaluationContextImpl evaluationContext, Instant batchStart, Instant batchEnd) {
         evaluationContext.registerService(Constants.SERVICE_SENSOR_NAME, CachedSensorDataProvider.getNewCachedProvider(batchStart, batchEnd, config.getDataCollectionConfig()));
         TemplatingEngine templatingEngine = new TemplatingEngine(evaluationContext);
         Map<Qualifiable, Map<String, String>> expressions = TemplateHelper.findExpressionQualifiers(template);
@@ -610,7 +588,39 @@ public abstract class QualifiedSubmodelTemplateProcessor implements SubmodelTemp
         return template;
     }
 
-    protected static void resolveIdPlaceholder(Environment environment) {
+
+    private void handleUserProvidedProperties(Environment template, Map<Reference, String> userProvidedPropertyValues) {
+        List<Property> definedUserProvidedProperties = TemplateHelper.findUserProvidedProperties(template);
+        // find which ones are missing
+        // if missing, throw
+        Map<Reference, Property> resolvedActualUserProvidedProperties;
+        try {
+            resolvedActualUserProvidedProperties = EnvironmentHelper.resolve(userProvidedPropertyValues.keySet(), template, Property.class);
+        }
+        catch (ResourceNotFoundException e) {
+            throw new TemplateException("user-provided property not found", e);
+        }
+        resolvedActualUserProvidedProperties.forEach((reference, property) -> {
+            if (definedUserProvidedProperties.stream().noneMatch(defined -> defined == property)) {
+                throw new TemplateException(String.format(
+                        "user-provided property not found (idShort: %s, value: %s)",
+                        property.getIdShort(),
+                        property.getValue()));
+            }
+            property.setValue(userProvidedPropertyValues.get(reference));
+        });
+        // check if any required parameter is not provided
+        List<Property> missingRequiredUserProvidedProperties = definedUserProvidedProperties.stream()
+                .filter(x -> StringHelper.isBlank(x.getValue()))
+                .filter(defined -> resolvedActualUserProvidedProperties.values().stream().noneMatch(provided -> defined == provided))
+                .toList();
+        if (!missingRequiredUserProvidedProperties.isEmpty()) {
+            throw new MissingUserInputException(toReferences(missingRequiredUserProvidedProperties, template));
+        }
+    }
+
+
+    protected static void resolveIdPlaceholders(Environment environment) {
         environment.getAssetAdministrationShells().stream()
                 .filter(x -> x.getId().contains(ID_PLACEHOLER))
                 .forEach(x -> x.setId(x.getId().replace(ID_PLACEHOLER, generateRandomId())));
@@ -627,11 +637,13 @@ public abstract class QualifiedSubmodelTemplateProcessor implements SubmodelTemp
                 });
     }
 
-    protected static String generateRandomId() {
+
+    private static String generateRandomId() {
         return UUID.randomUUID().toString();
     }
 
-    protected static void updateSubmodelId(Environment environment, String oldSubmodelId, String newSubmodelId) {
+
+    private static void updateSubmodelId(Environment environment, String oldSubmodelId, String newSubmodelId) {
         // TODO should all appearances be replaced, e.g., in semanticId?
         environment.getAssetAdministrationShells()
                 .forEach(aas -> {

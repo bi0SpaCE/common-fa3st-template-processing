@@ -39,9 +39,10 @@ import de.fraunhofer.iosb.ilt.faaast.service.model.serialization.DataFormat;
 import de.fraunhofer.iosb.ilt.faaast.service.util.EnvironmentHelper;
 import de.fraunhofer.iosb.ilt.faaast.service.util.ReferenceBuilder;
 import de.fraunhofer.iosb.ilt.faaast.service.util.ReferenceHelper;
+import eu.bi0space.aas.templating.context.EvaluationContextImpl;
+import eu.bi0space.aas.templating.context.scope.TemplateContext;
 import eu.bi0space.dt.faaast.service.smt.process.exception.MissingUserInputException;
 import eu.bi0space.dt.faaast.service.smt.process.exception.TemplateException;
-import eu.bi0space.dt.faaast.service.smt.process.model.AssetConnectionOperationInfo;
 import eu.bi0space.dt.faaast.service.smt.process.model.LambdaConnectionOperationInfo;
 import eu.bi0space.dt.faaast.service.smt.process.model.OperationInfo;
 import java.io.ByteArrayInputStream;
@@ -172,6 +173,13 @@ public class ProcessSubmodelTemplateProcessor extends QualifiedSubmodelTemplateP
         EnvironmentHelper.resolve(ReferenceBuilder.forSubmodel(batchSubmodel.getId(), BATCH_OUTPUT_UNIT_ID_SHORT), batchSubmodel, Property.class)
                 .setValue(outputUnit);
         // TODO batchSubmodel was null, is it allowed to just pass the batchSubmodel in this stage?
-        return instantiateTemplate(processSubmodel, batchSubmodel, template, start, end, userProvidedPropertyValues);
+        EvaluationContextImpl evaluationContext = new EvaluationContextImpl(
+                TemplateContext.builder()
+                        .process(processSubmodel)
+                        .batch(batchSubmodel)
+                        .build(),
+                serviceContext);
+
+        return instantiateTemplate(evaluationContext, template, start, end, userProvidedPropertyValues);
     }
 }
