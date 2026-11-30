@@ -287,7 +287,7 @@ public abstract class QualifiedSubmodelTemplateProcessor implements SubmodelTemp
     }
 
 
-    protected TracingData getMaterialFlowTracingData(String batchId) throws PersistenceException {
+    protected TracingData getMaterialFlowTracingData(String batchId) {
         try {
             URL url = new URI(String.format("%s/batch/%s", config.getMaterialFlowConfig().endpoint(), batchId)).toURL();
             HttpURLConnection connection = (HttpURLConnection) url.openConnection();

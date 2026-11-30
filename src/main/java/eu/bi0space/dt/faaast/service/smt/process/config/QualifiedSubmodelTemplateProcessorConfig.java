@@ -15,14 +15,13 @@
 package eu.bi0space.dt.faaast.service.smt.process.config;
 
 import de.fraunhofer.iosb.ilt.faaast.service.submodeltemplate.SubmodelTemplateProcessorConfig;
-import eu.bi0space.dt.faaast.service.smt.process.ProcessSubmodelTemplateProcessor;
 import eu.bi0space.dt.faaast.service.smt.process.QualifiedSubmodelTemplateProcessor;
 
 import java.util.Objects;
 
 
 /**
- * Configuration class for {@link ProcessSubmodelTemplateProcessor}.
+ * Configuration class for {@link QualifiedSubmodelTemplateProcessor}.
  */
 public class QualifiedSubmodelTemplateProcessorConfig extends SubmodelTemplateProcessorConfig<QualifiedSubmodelTemplateProcessor> {
 
