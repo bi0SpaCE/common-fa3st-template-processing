@@ -144,9 +144,9 @@ public class ConnectionManager {
 
 
     private AssetConnectionConfig toAssetConnectionConfig(Reference reference, SensorLink sensorLink) {
-        return switch (sensorLink.getType()) {
+        return switch (sensorLink.type()) {
             case MQTT -> toAssetConnectionConfigMqtt(reference, sensorLink);
-            default -> throw new IllegalArgumentException(String.format("unsupported sensor link type: %s", sensorLink.getType().getName()));
+            default -> throw new IllegalArgumentException(String.format("unsupported sensor link type: %s", sensorLink.type().getName()));
         };
     }
 
@@ -160,8 +160,8 @@ public class ConnectionManager {
                         .format("JSON")
                         .topic(String.format("sensors/%s/%s/%s",
                                 config.company(),
-                                sensorLink.getSensorId(),
-                                sensorLink.getProperty()))
+                                sensorLink.sensorId(),
+                                sensorLink.property()))
                         .build())
                 .build();
     }

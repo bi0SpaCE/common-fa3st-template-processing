@@ -14,77 +14,7 @@
  */
 package eu.bi0space.dt.faaast.service.smt.process.model;
 
-import java.util.Objects;
-
-
 /**
  * Represents how a sensor is linked to live data.
  */
-public class SensorLink {
-    private SensorLinkType type;
-    private String sensorId;
-    private String property;
-
-    public SensorLink() {
-
-    }
-
-
-    public SensorLink(SensorLinkType type, String sensorId, String property) {
-        this.type = type;
-        this.sensorId = sensorId;
-        this.property = property;
-    }
-
-
-    public SensorLinkType getType() {
-        return type;
-    }
-
-
-    public void setType(SensorLinkType type) {
-        this.type = type;
-    }
-
-
-    public String getSensorId() {
-        return sensorId;
-    }
-
-
-    public void setSensorId(String sensorId) {
-        this.sensorId = sensorId;
-    }
-
-
-    public String getProperty() {
-        return property;
-    }
-
-
-    public void setProperty(String property) {
-        this.property = property;
-    }
-
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) {
-            return true;
-        }
-        if (o == null || getClass() != o.getClass()) {
-            return false;
-        }
-        SensorLink that = (SensorLink) o;
-        return Objects.equals(type, that.type)
-                && Objects.equals(sensorId, that.sensorId)
-                && Objects.equals(property, that.property);
-    }
-
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(type, sensorId, property);
-    }
-
-}
+public record SensorLink(SensorLinkType type, String sensorId, String property) {}

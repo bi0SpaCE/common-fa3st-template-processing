@@ -41,6 +41,11 @@ public class Constants {
     }
 
 
+    private static Reference smtBatchDPP(String path) {
+        return build("/smt/BatchDPP/" + path);
+    }
+
+
     private static Reference qualifier(String path) {
         return build("/template/qualifier/" + path);
     }
@@ -106,6 +111,11 @@ public class Constants {
     public static final String BATCH_DPP_ID_SHORT = "DPP";
     public static final String BATCH_CREATE_DPP_ID_SHORT = "CreateDPP";
     public static final String BATCH_CREATE_DPP_DPP_ENDPOINT_ID_SHORT = "DPPEndpoint";
+    public static final String BATCH_CREATE_DPP_BATCH_ID_ID_SHORT = "BatchID";
+
+    // SMT Batch DPP
+    public static final Reference SMT_BATCH_DPP_SEMANTIC_ID = smtBatchDPP("");
+
 
     // Qualifiers
     public static final Reference QUALIFIER_SMT_CARDINALITY_SEMANTIC_ID = ReferenceBuilder.global("https://admin-shell.io/SubmodelTemplates/Cardinality/1/0");

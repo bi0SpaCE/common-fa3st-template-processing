@@ -82,8 +82,7 @@ public class ProcessSubmodelTemplateProcessor extends QualifiedSubmodelTemplateP
     @Override
     protected Map<String, OperationInfo> getOperationImplementations() {
         return Map.of(
-                Constants.PROCESS_CREATE_BATCH_DT_ID_SHORT, new LambdaConnectionOperationInfo(this::createBatchDTOperation),
-                Constants.PROCESS_SCES_OPERATION_ID_SHORT, new AssetConnectionOperationInfo(this::scesConnection));
+                Constants.PROCESS_CREATE_BATCH_DT_ID_SHORT, new LambdaConnectionOperationInfo(this::createBatchDTOperation));
     }
 
 
@@ -101,14 +100,14 @@ public class ProcessSubmodelTemplateProcessor extends QualifiedSubmodelTemplateP
         SubmodelElementList parameterUserProvidedProperty = getMandatoryElement(PROCESS_CREATE_BATCH_DT_USER_PROVIDED_PROPERTIES_ID_SHORT, inoutput, SubmodelElementList.class);
         try {
             Environment template = instantiateBatchTemplate(process.getId(), start, end, outputAmount, outputUnit, userProvidedPropertyValues);
-            save(template, serviceContext);
+            save(template);
             Submodel batchSubmodel = template.getSubmodels().stream()
                     .filter(x -> ReferenceHelper.equals(x.getSemanticId(), SMT_BATCH_SEMANTIC_ID))
                     .findFirst()
                     .get();
             AssetAdministrationShell aas = findParent(process.getId());
             aas.getSubmodels().add(ReferenceBuilder.forSubmodel(batchSubmodel));
-            serviceContext.getPersistence().save(aas);
+            save(aas);
             return new OperationVariable[] {
                     new DefaultOperationVariable.Builder()
                             .value(new DefaultProperty.Builder()
