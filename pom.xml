@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
-    <groupId>eu.bi0space.dt</groupId>
-    <artifactId>smt-process</artifactId>
+    <groupId>eu.bi0space</groupId>
+    <artifactId>common-fa3st-template-processing</artifactId>
     <version>0.1.0-SNAPSHOT</version>
     <packaging>jar</packaging>
-    <name>smt-process-processor</name>
-    <description>SMT Process for bi0SpaCE SMT Process</description>
+    <name>FA³ST Template Processing</name>
+    <description>Common library for SMT processors in bi0SpaCE</description>
     <inceptionYear>2026</inceptionYear>
     <organization>
         <name>Fraunhofer IOSB</name>
@@ -21,9 +21,9 @@
         </developer>
     </developers>
     <properties>
+        <aas.templating.engine.version>1.0.0-SNAPSHOT</aas.templating.engine.version>
         <checkstyle.version>14.4.0</checkstyle.version>
         <commons.beanutils.version>1.9.4</commons.beanutils.version>
-        <dpp.templating.engine.version>1.0.0-SNAPSHOT</dpp.templating.engine.version>
         <faaast-service.version>1.4.0-SNAPSHOT</faaast-service.version>
         <jackson.version>2.22.2</jackson.version>
         <junit.version>4.13.2</junit.version>
@@ -114,8 +114,8 @@
         </dependency>
         <dependency>
             <groupId>eu.bi0space</groupId>
-            <artifactId>dpp-templating-engine</artifactId>
-            <version>${dpp.templating.engine.version}</version>
+            <artifactId>aas-templating-engine</artifactId>
+            <version>${aas.templating.engine.version}</version>
         </dependency>
         <dependency>
             <groupId>junit</groupId>
