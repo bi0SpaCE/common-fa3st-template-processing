@@ -80,6 +80,22 @@ Expressions are evaluated by the aas-templating-engine; see its README for the f
 
 Build the aas-templating-engine first, then this library (`mvn clean install`). There is no main class — see `ManualRunnerTest` for wiring the processor into a FA³ST service, and [usage/assets/docker-compose.yml](usage/assets/docker-compose.yml) for the accompanying demo services.
 
+## Test Fixtures
+
+The fixtures are published as a second artifact with classifier `tests` and can be reused by projects building on this library. They cover the `eu.bi0space.template.processing.fixture` package only: `HttpServerFixture` (generic HTTP stub with arbitrary routes), `DCOFHttpServerFixture`/`TimeSeriesElement` (sensor data stub), `ServiceContextFixture`/`PersistenceListener` (FA³ST `ServiceContext` mock with an in-memory persistence and a running HTTP endpoint), and `AasFixture` (AAS element builders).
+
+```xml
+<dependency>
+	<groupId>eu.bi0space</groupId>
+	<artifactId>common-fa3st-template-processing</artifactId>
+	<version>0.1.0-SNAPSHOT</version>
+	<type>test-jar</type>
+	<scope>test</scope>
+</dependency>
+```
+
+Test-scoped dependencies are not transitive: the consuming project must declare `junit:junit` (the HTTP fixtures extend the JUnit 4 `ExternalResource` rule) and `org.mockito:mockito-core` itself.
+
 ## Changelog
 
 <!--changelog-anchor-->
