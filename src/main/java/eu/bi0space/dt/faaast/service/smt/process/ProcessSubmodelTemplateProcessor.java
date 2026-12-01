@@ -28,40 +28,29 @@ import static eu.bi0space.dt.faaast.service.smt.process.Constants.PROCESS_CREATE
 import static eu.bi0space.dt.faaast.service.smt.process.Constants.PROCESS_CREATE_BATCH_DT_USER_PROVIDED_PROPERTIES_ID_SHORT;
 import static eu.bi0space.dt.faaast.service.smt.process.Constants.SMT_BATCH_SEMANTIC_ID;
 
-import com.google.common.net.MediaType;
 import de.fraunhofer.iosb.ilt.faaast.service.dataformat.DeserializationException;
-import de.fraunhofer.iosb.ilt.faaast.service.dataformat.EnvironmentSerializationManager;
-import de.fraunhofer.iosb.ilt.faaast.service.model.SemanticIdPath;
 import de.fraunhofer.iosb.ilt.faaast.service.model.exception.AmbiguousElementException;
 import de.fraunhofer.iosb.ilt.faaast.service.model.exception.PersistenceException;
 import de.fraunhofer.iosb.ilt.faaast.service.model.exception.ResourceNotFoundException;
-import de.fraunhofer.iosb.ilt.faaast.service.model.serialization.DataFormat;
-import de.fraunhofer.iosb.ilt.faaast.service.util.EnvironmentHelper;
-import de.fraunhofer.iosb.ilt.faaast.service.util.ReferenceBuilder;
+import de.fraunhofer.iosb.ilt.faaast.service.util.Ensure;
 import de.fraunhofer.iosb.ilt.faaast.service.util.ReferenceHelper;
+import eu.bi0space.aas.templating.context.EvaluationContext;
 import eu.bi0space.aas.templating.context.EvaluationContextImpl;
 import eu.bi0space.aas.templating.context.scope.TemplateContext;
 import eu.bi0space.dt.faaast.service.smt.process.exception.MissingUserInputException;
 import eu.bi0space.dt.faaast.service.smt.process.exception.TemplateException;
 import eu.bi0space.dt.faaast.service.smt.process.model.LambdaConnectionOperationInfo;
 import eu.bi0space.dt.faaast.service.smt.process.model.OperationInfo;
-import java.io.ByteArrayInputStream;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import org.eclipse.digitaltwin.aas4j.v3.model.AssetAdministrationShell;
-import org.eclipse.digitaltwin.aas4j.v3.model.Blob;
 import org.eclipse.digitaltwin.aas4j.v3.model.DataTypeDefXsd;
 import org.eclipse.digitaltwin.aas4j.v3.model.Environment;
 import org.eclipse.digitaltwin.aas4j.v3.model.OperationVariable;
-import org.eclipse.digitaltwin.aas4j.v3.model.Property;
 import org.eclipse.digitaltwin.aas4j.v3.model.Reference;
 import org.eclipse.digitaltwin.aas4j.v3.model.Submodel;
 import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElementList;
-import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultOperationVariable;
-import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultProperty;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultSubmodelElementList;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -88,9 +77,8 @@ public class ProcessSubmodelTemplateProcessor extends QualifiedSubmodelTemplateP
 
 
     private OperationVariable[] createBatchDTOperation(Submodel process, OperationVariable[] input, OperationVariable[] inoutput) {
-        if (Objects.isNull(input) || input.length == 0) {
-            throw new IllegalArgumentException("missing input arguments (expected: 3, found: 0)");
-        }
+        Ensure.requireNonNull(input, "missing input arguments");
+
         String batchId = getMandatoryProperty(PROCESS_CREATE_BATCH_DT_BATCH_ID_ID_SHORT, DataTypeDefXsd.STRING, input).getValue();
         Instant start = parseDateTime(getMandatoryProperty(PROCESS_CREATE_BATCH_DT_START_ID_SHORT, DataTypeDefXsd.DATE_TIME, input).getValue());
         Instant end = parseDateTime(getMandatoryProperty(PROCESS_CREATE_BATCH_DT_END_ID_SHORT, DataTypeDefXsd.DATE_TIME, input).getValue());
@@ -106,17 +94,10 @@ public class ProcessSubmodelTemplateProcessor extends QualifiedSubmodelTemplateP
                     .filter(x -> ReferenceHelper.equals(x.getSemanticId(), SMT_BATCH_SEMANTIC_ID))
                     .findFirst()
                     .get();
-            AssetAdministrationShell aas = findParent(process.getId());
-            aas.getSubmodels().add(ReferenceBuilder.forSubmodel(batchSubmodel));
-            save(aas);
-            return new OperationVariable[] {
-                    new DefaultOperationVariable.Builder()
-                            .value(new DefaultProperty.Builder()
-                                    .idShort(PROCESS_CREATE_BATCH_DT_BATCH_ENDPOINT_ID_SHORT)
-                                    .value(getSubmodelEndpoint(batchSubmodel.getId()))
-                                    .build())
-                            .build()
-            };
+
+            addAASReference(findParent(process.getId()), batchSubmodel);
+
+            return outputVariablesFrom(PROCESS_CREATE_BATCH_DT_BATCH_ENDPOINT_ID_SHORT, batchSubmodel.getId());
         }
         catch (MissingUserInputException e) {
             parameterUserProvidedProperty.setValue(userProvidedPropertiesAsAas(e.getUserProvidedProperties()));
@@ -143,37 +124,29 @@ public class ProcessSubmodelTemplateProcessor extends QualifiedSubmodelTemplateP
             throws AmbiguousElementException, DeserializationException, ResourceNotFoundException {
         // get batch SM
         Submodel processSubmodel = submodels.get(processSubmodelId);
-        Blob batchTemplate = SemanticIdPath.builder()
-                // TODO kind-of-bug: if two blobs exist (e.g., batch/dpp template), and both have no idShort, one is selected at random
-                //      nowhere along the SemanticIdPath - EnvironmentHelper - ReferenceHelper line is checked if idShort == null
-                .semanticId(PROCESS_BATCH_DT_TEMPLATE_SEMANTIC_ID)
-                .build()
-                .resolveUnique(processSubmodel, Blob.class);
-        Environment template = EnvironmentSerializationManager
-                .deserializerFor(DataFormat.forContentType(MediaType.parse(batchTemplate.getContentType())))
-                .read(new ByteArrayInputStream(batchTemplate.getValue()))
-                .getEnvironment();
-        // identify batch submodel
-        List<Submodel> batchSubmodels = template.getSubmodels().stream()
-                .filter(x -> ReferenceHelper.equals(x.getSemanticId(), SMT_BATCH_SEMANTIC_ID))
-                .toList();
-        if (batchSubmodels.size() != 1) {
-            throw new TemplateException(String.format("batch DT template must contain exactly one submodel with semanticId '%s' (actual: %d)",
-                    ReferenceHelper.asString(SMT_BATCH_SEMANTIC_ID),
-                    batchSubmodels.size()));
+        // TODO kind-of-bug: if two blobs exist (e.g., batch/dpp template), and both have no idShort, one is selected at random
+        //      nowhere along the SemanticIdPath - EnvironmentHelper - ReferenceHelper line is checked if idShort == null
+        Environment template = extractTemplate(processSubmodel, PROCESS_BATCH_DT_TEMPLATE_SEMANTIC_ID);
+        if (Objects.isNull(template)
+                || template.getSubmodels().isEmpty()
+                || template.getAssetAdministrationShells().size() > 1) {
+            throw new TemplateException("templates must contain at least 1 submodel and at most 1 AAS");
         }
-        Submodel batchSubmodel = batchSubmodels.getFirst();
+
+        // identify batch submodel
+        Submodel batchSubmodel = template.getSubmodels().stream()
+                .filter(x -> ReferenceHelper.equals(x.getSemanticId(), SMT_BATCH_SEMANTIC_ID))
+                .findFirst()
+                .orElseThrow(() -> new TemplateException(String.format("batch DT template must contain exactly one submodel with semanticId '%s'",
+                        ReferenceHelper.asString(SMT_BATCH_SEMANTIC_ID))));
+
         // set batch metadata
-        EnvironmentHelper.resolve(ReferenceBuilder.forSubmodel(batchSubmodel.getId(), BATCH_START_ID_SHORT), batchSubmodel, Property.class)
-                .setValue(DateTimeFormatter.ISO_INSTANT.format(start));
-        EnvironmentHelper.resolve(ReferenceBuilder.forSubmodel(batchSubmodel.getId(), BATCH_END_ID_SHORT), batchSubmodel, Property.class)
-                .setValue(DateTimeFormatter.ISO_INSTANT.format(end));
-        EnvironmentHelper.resolve(ReferenceBuilder.forSubmodel(batchSubmodel.getId(), BATCH_OUTPUT_AMOUNT_ID_SHORT), batchSubmodel, Property.class)
-                .setValue(Double.toString(outputAmount));
-        EnvironmentHelper.resolve(ReferenceBuilder.forSubmodel(batchSubmodel.getId(), BATCH_OUTPUT_UNIT_ID_SHORT), batchSubmodel, Property.class)
-                .setValue(outputUnit);
-        // TODO batchSubmodel was null, is it allowed to just pass the batchSubmodel in this stage?
-        EvaluationContextImpl evaluationContext = new EvaluationContextImpl(
+        getProperty(batchSubmodel, BATCH_START_ID_SHORT).setValue(DateTimeFormatter.ISO_INSTANT.format(start));
+        getProperty(batchSubmodel, BATCH_END_ID_SHORT).setValue(DateTimeFormatter.ISO_INSTANT.format(end));
+        getProperty(batchSubmodel, BATCH_OUTPUT_AMOUNT_ID_SHORT).setValue(Double.toString(outputAmount));
+        getProperty(batchSubmodel, BATCH_OUTPUT_UNIT_ID_SHORT).setValue(outputUnit);
+
+        EvaluationContext evaluationContext = new EvaluationContextImpl(
                 TemplateContext.builder()
                         .process(processSubmodel)
                         .batch(batchSubmodel)
