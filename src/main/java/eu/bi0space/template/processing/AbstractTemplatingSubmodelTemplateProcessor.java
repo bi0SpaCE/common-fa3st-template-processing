@@ -142,7 +142,7 @@ public abstract class AbstractTemplatingSubmodelTemplateProcessor<T extends Abst
 
 
     /**
-     * Gets a map of all optinal operation implementations that should automatically be created/linked in a processed
+     * Gets a map of all optional operation implementations that should automatically be created/linked in a processed
      * submodel.
      *
      * @return map of the operations
