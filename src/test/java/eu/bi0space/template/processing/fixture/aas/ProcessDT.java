@@ -26,7 +26,7 @@ import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultSubmodel;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultSubmodelElementCollection;
 
 
-public class ProcessDT extends eu.bi0space.template.processing.fixture.aas.AasFixture {
+public class ProcessDT extends AasFixture {
 
     public static Submodel processDT(byte[] batchTemplate, byte[] dppTemplate) {
         return new DefaultSubmodel.Builder()

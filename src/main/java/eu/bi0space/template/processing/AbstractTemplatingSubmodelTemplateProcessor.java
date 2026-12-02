@@ -46,7 +46,7 @@ import eu.bi0space.aas.templating.context.scope.TemplateContext;
 import eu.bi0space.aas.templating.exception.EnvironmentCommunicationException;
 import eu.bi0space.aas.templating.exception.MalformedTemplateExpressionException;
 import eu.bi0space.aas.templating.model.expression.value.Value;
-import eu.bi0space.template.processing.config.TemplateProcessingConfig;
+import eu.bi0space.template.processing.config.AbstractTemplateProcessingConfig;
 import eu.bi0space.template.processing.exception.MissingUserInputException;
 import eu.bi0space.template.processing.exception.TemplateException;
 import eu.bi0space.template.processing.model.OperationInfo;
@@ -100,7 +100,7 @@ import org.springframework.beans.BeanUtils;
  *
  * @param <T> Type of config class.
  */
-public abstract class AbstractTemplatingSubmodelTemplateProcessor<T extends TemplateProcessingConfig> implements SubmodelTemplateProcessor<T> {
+public abstract class AbstractTemplatingSubmodelTemplateProcessor<T extends AbstractTemplateProcessingConfig> implements SubmodelTemplateProcessor<T> {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AbstractTemplatingSubmodelTemplateProcessor.class);
     protected static final String REGEX_SUBMODEL_ENDPOINT = String.format("^%s-[0-9]+\\.[0-9]+$", Interface.SUBMODEL.getName());

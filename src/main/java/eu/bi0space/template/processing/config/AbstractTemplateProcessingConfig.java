@@ -17,12 +17,13 @@ package eu.bi0space.template.processing.config;
 import de.fraunhofer.iosb.ilt.faaast.service.submodeltemplate.SubmodelTemplateProcessorConfig;
 import eu.bi0space.template.processing.AbstractTemplatingSubmodelTemplateProcessor;
 import java.util.Objects;
+import org.eclipse.digitaltwin.aas4j.v3.model.builder.ExtendableBuilder;
 
 
 /**
  * Configuration class for {@link AbstractTemplatingSubmodelTemplateProcessor}.
  */
-public class TemplateProcessingConfig extends SubmodelTemplateProcessorConfig<AbstractTemplatingSubmodelTemplateProcessor> {
+public abstract class AbstractTemplateProcessingConfig<T extends AbstractTemplatingSubmodelTemplateProcessor> extends SubmodelTemplateProcessorConfig<T> {
 
     private DCOFConfig dataCollectionConfig;
     private DigitalTaggingConfig digitalTaggingConfig;
@@ -88,7 +89,7 @@ public class TemplateProcessingConfig extends SubmodelTemplateProcessorConfig<Ab
         if (o == null || getClass() != o.getClass()) {
             return false;
         }
-        TemplateProcessingConfig other = (TemplateProcessingConfig) o;
+        AbstractTemplateProcessingConfig other = (AbstractTemplateProcessingConfig) o;
         return Objects.equals(dataCollectionConfig, other.dataCollectionConfig)
                 && Objects.equals(digitalTaggingConfig, other.digitalTaggingConfig)
                 && Objects.equals(materialFlowConfig, other.materialFlowConfig)
@@ -99,64 +100,40 @@ public class TemplateProcessingConfig extends SubmodelTemplateProcessorConfig<Ab
 
     @Override
     public int hashCode() {
-        return Objects.hash(dataCollectionConfig, digitalTaggingConfig, materialFlowConfig, scesConfig, preferredLanguage);
+        return Objects.hash(preferredLanguage);
     }
 
+    public abstract static class AbstractBuilder<T extends AbstractTemplatingSubmodelTemplateProcessor, C extends AbstractTemplateProcessingConfig<T>, B extends AbstractBuilder<T, C, B>>
+            extends
+            ExtendableBuilder<C, B> {
 
-    public static Builder builder() {
-        return new Builder();
-    }
-
-    public static final class Builder {
-        private DCOFConfig dataCollectionConfig;
-        private DigitalTaggingConfig digitalTaggingConfig;
-        private MFTConfig materialFlowConfig;
-        private SCESConfig scesConfig;
-        private String preferredLanguage;
-
-        private Builder() {}
-
-
-        public Builder dataCollectionConfig(DCOFConfig dataCollectionConfig) {
-            this.dataCollectionConfig = dataCollectionConfig;
-            return this;
+        public B dataCollectionConfig(DCOFConfig dataCollectionConfig) {
+            getBuildingInstance().setDataCollectionConfig(dataCollectionConfig);
+            return getSelf();
         }
 
 
-        public Builder digitalTaggingConfig(DigitalTaggingConfig digitalTaggingConfig) {
-            this.digitalTaggingConfig = digitalTaggingConfig;
-            return this;
+        public B digitalTaggingConfig(DigitalTaggingConfig digitalTaggingConfig) {
+            getBuildingInstance().setDigitalTaggingConfig(digitalTaggingConfig);
+            return getSelf();
         }
 
 
-        public Builder materialFlowConfig(MFTConfig materialFlowConfig) {
-            this.materialFlowConfig = materialFlowConfig;
-            return this;
+        public B materialFlowConfig(MFTConfig materialFlowConfig) {
+            getBuildingInstance().setMaterialFlowConfig(materialFlowConfig);
+            return getSelf();
         }
 
 
-        public Builder scesConfig(SCESConfig scesConfig) {
-            this.scesConfig = scesConfig;
-            return this;
+        public B scesConfig(SCESConfig scesConfig) {
+            getBuildingInstance().setScesConfig(scesConfig);
+            return getSelf();
         }
 
 
-        public Builder preferredLanguage(String preferredLanguage) {
-            this.preferredLanguage = preferredLanguage;
-            return this;
-        }
-
-
-        public TemplateProcessingConfig build() {
-            TemplateProcessingConfig config = new TemplateProcessingConfig();
-
-            config.setDataCollectionConfig(dataCollectionConfig);
-            config.setDigitalTaggingConfig(digitalTaggingConfig);
-            config.setMaterialFlowConfig(materialFlowConfig);
-            config.setScesConfig(scesConfig);
-            config.setPreferredLanguage(preferredLanguage);
-
-            return config;
+        public B preferredLanguage(String preferredLanguage) {
+            getBuildingInstance().setPreferredLanguage(preferredLanguage);
+            return getSelf();
         }
     }
 }
