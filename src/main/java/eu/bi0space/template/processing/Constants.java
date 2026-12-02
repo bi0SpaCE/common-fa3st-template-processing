@@ -149,7 +149,7 @@ public class Constants {
     public static final String BATCH_CREATE_BATCH_DPP_AAS_ENDPOINT_ID_SHORT = "AASEndpoint";
     public static final String BATCH_CREATE_BATCH_DPP_DPP_ENDPOINT_ID_SHORT = "DPPEndpoint";
     public static final String BATCH_CREATE_PRODUCT_DPPS_ID_SHORT = "CreateProductDPPs";
-    public static final String BATCH_CREATE_PRODUCT_DPPS_DPP_ENDPOINT_ID_SHORT = "DPPEndpoints"; //SML<SMC<AAS, DPP>>
+    public static final String BATCH_CREATE_PRODUCT_DPPS_DPP_ENDPOINTS_ID_SHORT = "DPPEndpoints"; //SML<SMC<AAS, DPP>>
 
     // SMT DPP Metadata
     public static final Reference DPP_METADATA_V1_SEMANTIC_ID = ReferenceBuilder.global("https://admin-shell.io/idta/cds/dppMetadata/1");
