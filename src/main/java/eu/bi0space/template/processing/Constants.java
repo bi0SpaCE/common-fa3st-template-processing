@@ -102,7 +102,8 @@ public class Constants {
     public static final Reference PROCESS_SERVICES_SEMANTIC_ID = smtProcessDT("/Services");
     public static final Reference PROCESS_SERVICES_SERVICE_SEMANTIC_ID = smtProcessDT("/Services/Service");
     public static final Reference PROCESS_BATCH_DT_TEMPLATE_SEMANTIC_ID = smtProcessDT("/BatchDTTemplate");
-    public static final Reference PROCESS_DPP_TEMPLATE_SEMANTIC_ID = smtProcessDT("/DPPTemplate");
+    public static final Reference PROCESS_BATCH_DPP_TEMPLATE_SEMANTIC_ID = smtProcessDT("/BatchDPPTemplate");
+    public static final Reference PROCESS_PRODUCT_DPP_TEMPLATE_SEMANTIC_ID = smtProcessDT("/ProductDPPTemplate");
 
     public static final String PROCESS_SERVICES_ID_SHORT = "Services";
     public static final String PROCESS_CREATE_BATCH_DT_ID_SHORT = "CreateBatchDT";
@@ -115,7 +116,8 @@ public class Constants {
     public static final String PROCESS_CREATE_BATCH_DT_BATCH_ENDPOINT_ID_SHORT = "BatchEndpoint";
 
     public static final String PROCESS_BATCH_DT_TEMPLATE_ID_SHORT = "BatchDTTemplate";
-    public static final String PROCESS_DPP_TEMPLATE_ID_SHORT = "DPPTemplate";
+    public static final String PROCESS_BATCH_DPP_TEMPLATE_ID_SHORT = "BatchDPPTemplate";
+    public static final String PROCESS_PRODUCT_DPP_TEMPLATE_ID_SHORT = "ProductDPPTemplate";
 
     // SMT Batch
     private static Reference smtBatchDT(String path) {
@@ -141,10 +143,18 @@ public class Constants {
     public static final String BATCH_OUTPUT_AMOUNT_ID_SHORT = "OutputAmount";
     public static final String BATCH_USER_PROVIDED_PROPERTIES_ID_SHORT = "UserProvidedProperties";
     public static final String BATCH_TAG_ID_SHORT = "Tag";
-    public static final String BATCH_DPP_ID_SHORT = "DPP";
+    public static final String BATCH_BATCH_DPP_ID_SHORT = "BatchDPP";
+    public static final String BATCH_PRODUCT_DPPS_ID_SHORT = "ProductDPPs";
     public static final String BATCH_CREATE_BATCH_DPP_ID_SHORT = "CreateBatchDPP";
     public static final String BATCH_CREATE_BATCH_DPP_AAS_ENDPOINT_ID_SHORT = "AASEndpoint";
     public static final String BATCH_CREATE_BATCH_DPP_DPP_ENDPOINT_ID_SHORT = "DPPEndpoint";
     public static final String BATCH_CREATE_PRODUCT_DPPS_ID_SHORT = "CreateProductDPPs";
     public static final String BATCH_CREATE_PRODUCT_DPPS_DPP_ENDPOINT_ID_SHORT = "DPPEndpoints"; //SML<SMC<AAS, DPP>>
+
+    // SMT DPP Metadata
+    public static final Reference DPP_METADATA_V1_SEMANTIC_ID = ReferenceBuilder.global("https://admin-shell.io/idta/cds/dppMetadata/1");
+    public static final Reference DPP_METADATA_V2_SEMANTIC_ID = ReferenceBuilder.global("https://admin-shell.io/idta/cds/dppMetadata/2");
+    public static final Reference DPP_METADATA_CONTENT_SPECIFICATION_ID_SEMANTIC_ID = ReferenceBuilder.global("https://admin-shell.io/idta/cds/contentSpecificationId/1");
+
+    public static final String DPP_METADATA_CONTENT_SPECIFICATION_ID_ID_SHORT = "contentSpecificationId";
 }
