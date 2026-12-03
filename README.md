@@ -91,7 +91,7 @@ The fixtures are published as a second artifact with classifier `tests` and can 
 <dependency>
 	<groupId>eu.bi0space</groupId>
 	<artifactId>common-fa3st-template-processing</artifactId>
-	<version>0.1.0-SNAPSHOT</version>
+	<version>0.5.0-SNAPSHOT</version>
 	<type>test-jar</type>
 	<scope>test</scope>
 </dependency>
@@ -103,4 +103,4 @@ Test-scoped dependencies are not transitive: the consuming project must declare 
 
 <!--changelog-anchor-->
 <!--start:changelog-header-->
-## 0.1.0-SNAPSHOT (current development version)<!--end:changelog-header-->
+## 0.5.0-SNAPSHOT (current development version)<!--end:changelog-header-->
