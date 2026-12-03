@@ -22,7 +22,6 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import de.fraunhofer.iosb.ilt.faaast.service.ServiceContext;
 import de.fraunhofer.iosb.ilt.faaast.service.assetconnection.http.util.HttpConstants;
 import de.fraunhofer.iosb.ilt.faaast.service.config.CoreConfig;
-import de.fraunhofer.iosb.ilt.faaast.service.dataformat.DeserializationException;
 import de.fraunhofer.iosb.ilt.faaast.service.endpoint.http.HttpEndpoint;
 import de.fraunhofer.iosb.ilt.faaast.service.model.IdShortPath;
 import de.fraunhofer.iosb.ilt.faaast.service.model.Interface;
@@ -30,7 +29,6 @@ import de.fraunhofer.iosb.ilt.faaast.service.model.TypedInMemoryFile;
 import de.fraunhofer.iosb.ilt.faaast.service.model.api.modifier.QueryModifier;
 import de.fraunhofer.iosb.ilt.faaast.service.model.api.paging.Page;
 import de.fraunhofer.iosb.ilt.faaast.service.model.api.paging.PagingInfo;
-import de.fraunhofer.iosb.ilt.faaast.service.model.exception.AmbiguousElementException;
 import de.fraunhofer.iosb.ilt.faaast.service.model.exception.PersistenceException;
 import de.fraunhofer.iosb.ilt.faaast.service.model.exception.ResourceNotFoundException;
 import de.fraunhofer.iosb.ilt.faaast.service.model.visitor.ReferenceCollector;
@@ -46,6 +44,7 @@ import eu.bi0space.aas.templating.context.scope.TemplateContext;
 import eu.bi0space.aas.templating.exception.EnvironmentCommunicationException;
 import eu.bi0space.aas.templating.exception.MalformedTemplateExpressionException;
 import eu.bi0space.aas.templating.model.expression.SubmodelElementValue;
+import eu.bi0space.aas.templating.model.expression.TimeSeriesValue;
 import eu.bi0space.aas.templating.model.expression.Value;
 import eu.bi0space.template.processing.config.AbstractTemplateProcessingConfig;
 import eu.bi0space.template.processing.exception.MissingUserInputException;
@@ -243,13 +242,11 @@ public abstract class AbstractTemplatingSubmodelTemplateProcessor<T extends Abst
     }
 
 
-    protected Environment instantiateTemplate(Submodel processSubmodel,
-            Submodel batchSubmodel,
-            Environment template,
-            Instant batchStart,
-            Instant batchEnd,
-            Map<Reference, String> userProvidedPropertyValues)
-            throws AmbiguousElementException, DeserializationException {
+    protected Environment instantiateTemplate(TemplateContext templateContext,
+                                              Environment template,
+                                              Instant batchStart,
+                                              Instant batchEnd,
+                                              Map<Reference, String> userProvidedPropertyValues) {
         if (Objects.isNull(template)
                 || template.getSubmodels().isEmpty()
                 || template.getAssetAdministrationShells().size() > 1) {
@@ -259,7 +256,8 @@ public abstract class AbstractTemplatingSubmodelTemplateProcessor<T extends Abst
         Map<Reference, Property> resolvedActualUserProvidedProperties;
         try {
             resolvedActualUserProvidedProperties = EnvironmentHelper.resolve(userProvidedPropertyValues.keySet(), template, Property.class);
-        } catch (ResourceNotFoundException e) {
+        }
+        catch (ResourceNotFoundException e) {
             throw new TemplateException("user-provided property not found", e);
         }
         resolvedActualUserProvidedProperties.forEach((reference, property) -> {
@@ -282,50 +280,51 @@ public abstract class AbstractTemplatingSubmodelTemplateProcessor<T extends Abst
         // replace ${id} in IDs
         resolveIdPlaceholder(template);
         // resolve Expressions
-        EvaluationContextImpl evaluationContext = new EvaluationContextImpl(
-                TemplateContext.builder()
-                        .process(processSubmodel)
-                        .batch(batchSubmodel)
-                        .build(),
-                serviceContext);
+        EvaluationContextImpl evaluationContext = new EvaluationContextImpl(templateContext, serviceContext);
         evaluationContext.registerService(Constants.SERVICE_SENSOR_ID_SHORT, CachedSensorDataProvider.getNewCachedProvider(batchStart, batchEnd, config.getDataCollectionConfig()));
         TemplatingEngine templatingEngine = new TemplatingEngine(evaluationContext);
         Map<Qualifiable, Map<String, String>> expressions = TemplateHelper.findExpressionQualifiers(template);
         expressions.forEach((qualifiable, fields)
                 -> fields.forEach((fieldName, expression) -> {
-                    try {
-                        Value value = templatingEngine.evaluate(expression);
-                        if (Objects.equals(fieldName, Constants.THIS)) {
-                            // replace whole object
-                            if (!(value instanceof SubmodelElementValue(SubmodelElement valueSubmodelElement))) {
-                                throw new TemplateException(String.format("cannot replace object with %s", value));
-                            }
-                            if (!qualifiable.getClass().isAssignableFrom(valueSubmodelElement.getClass())) {
-                                throw new TemplateException(String.format(
-                                        "cannot replace object of type '%s' with object of type '%s' because it is not a subtype",
-                                        qualifiable.getClass(),
-                                        valueSubmodelElement.getClass()
-                                ));
-                            }
-                            if (qualifiable instanceof Submodel oldSubmodel && valueSubmodelElement instanceof Submodel newSubmodel) {
-                                updateSubmodelId(template, oldSubmodel.getId(), newSubmodel.getId());
-                            }
-                            // TODO this will NOT replace the idShort in any case. is this desired?
-                            String idShortOld = qualifiable instanceof Referable r ? r.getIdShort() : null;
-                            BeanUtils.copyProperties(valueSubmodelElement, qualifiable);
-                            if (idShortOld != null) {
-                                ((Referable) qualifiable).setIdShort(idShortOld);
-                            }
-                        } else {
-                            TemplateHelper.setValue(qualifiable, fieldName, value.value(), template);
-                            if (qualifiable instanceof Submodel submodel && Objects.equals(fieldName, Constants.FIELD_IDENTIFIABLE_ID)) {
-                                updateSubmodelId(template, submodel.getId(), value.value().toString());
-                            }
-                        }
-                    } catch (MalformedTemplateExpressionException | EnvironmentCommunicationException e) {
-                        throw new RuntimeException(String.format("failed to evaluate expression: %s", expression), e);
+            try {
+                Value value = templatingEngine.evaluate(expression);
+                if (Objects.equals(fieldName, Constants.THIS)) {
+                    // replace whole object
+                    if (value instanceof TimeSeriesValue timeSeries) {
+                        // a time series (e.g. created by the Sensor service) replaces the element with its submodel element representation
+                        value = new SubmodelElementValue(timeSeries.toSubmodelElement());
                     }
-                }));
+                    if (!(value instanceof SubmodelElementValue(SubmodelElement valueSubmodelElement))) {
+                        throw new TemplateException(String.format("cannot replace object with %s", value));
+                    }
+                    if (!qualifiable.getClass().isAssignableFrom(valueSubmodelElement.getClass())) {
+                        throw new TemplateException(String.format(
+                                "cannot replace object of type '%s' with object of type '%s' because it is not a subtype",
+                                qualifiable.getClass(),
+                                valueSubmodelElement.getClass()
+                        ));
+                    }
+                    if (qualifiable instanceof Submodel oldSubmodel && valueSubmodelElement instanceof Submodel newSubmodel) {
+                        updateSubmodelId(template, oldSubmodel.getId(), newSubmodel.getId());
+                    }
+                    // TODO this will NOT replace the idShort in any case. is this desired?
+                    String idShortOld = qualifiable instanceof Referable r ? r.getIdShort() : null;
+                    BeanUtils.copyProperties(valueSubmodelElement, qualifiable);
+                    if (idShortOld != null) {
+                        ((Referable) qualifiable).setIdShort(idShortOld);
+                    }
+                }
+                else {
+                    TemplateHelper.setValue(qualifiable, fieldName, value.value(), template);
+                    if (qualifiable instanceof Submodel submodel && Objects.equals(fieldName, Constants.FIELD_IDENTIFIABLE_ID)) {
+                        updateSubmodelId(template, submodel.getId(), value.value().toString());
+                    }
+                }
+            }
+            catch (MalformedTemplateExpressionException | EnvironmentCommunicationException e) {
+                throw new RuntimeException(String.format("failed to evaluate expression: %s", expression), e);
+            }
+        }));
         return template;
     }
 
