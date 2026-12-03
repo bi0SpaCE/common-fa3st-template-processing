@@ -18,7 +18,7 @@ import de.fraunhofer.iosb.ilt.faaast.service.util.DeepCopyHelper;
 import eu.bi0space.template.processing.Constants;
 import eu.bi0space.template.processing.fixture.aas.AasFixture;
 import eu.bi0space.template.processing.fixture.aas.AasTemplates;
-import eu.bi0space.template.processing.helper.ExpressionHelper;
+import eu.bi0space.template.processing.fixture.helper.ExpressionHelper;
 import java.util.List;
 import java.util.Map;
 import org.eclipse.digitaltwin.aas4j.v3.model.DataTypeDefXsd;

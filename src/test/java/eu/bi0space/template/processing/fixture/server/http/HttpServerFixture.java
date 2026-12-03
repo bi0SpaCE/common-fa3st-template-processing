@@ -22,9 +22,12 @@ import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
@@ -32,11 +35,13 @@ import org.junit.rules.ExternalResource;
 
 
 /**
- * Generic HTTP service stub
+ * Generic HTTP service stub. Stubs arbitrary routes and records all incoming
+ * requests so tests can assert what was called.
  */
 public class HttpServerFixture extends ExternalResource {
 
     private final Map<Route, Response> responses = new ConcurrentHashMap<>();
+    private final List<Request> requests = new CopyOnWriteArrayList<>();
 
     private HttpServer server;
     private ExecutorService executor;
@@ -74,6 +79,7 @@ public class HttpServerFixture extends ExternalResource {
             executor = null;
         }
         responses.clear();
+        requests.clear();
     }
 
 
@@ -149,12 +155,100 @@ public class HttpServerFixture extends ExternalResource {
     }
 
 
+    /**
+     * The requests received so far, in the order they arrived.
+     *
+     * @return snapshot of the received requests
+     */
+    public List<Request> requests() {
+        return List.copyOf(requests);
+    }
+
+
+    /**
+     * Asserts that the given endpoint has been called with the given method.
+     *
+     * @param method the expected request method
+     * @param path the expected request path; query parameters are ignored
+     */
+    public void assertCalled(String method, String path) {
+        assertEndpointCalled(method, path);
+    }
+
+
+    /**
+     * Asserts that the given endpoint has been called with the given method and request body.
+     *
+     * @param method the expected request method
+     * @param path the expected request path; query parameters are ignored
+     * @param body the expected request body
+     */
+    public void assertCalled(String method, String path, String body) {
+        List<Request> calls = assertEndpointCalled(method, path);
+
+        boolean calledWithBody = calls.stream()
+                .anyMatch(request -> Objects.equals(body, request.body()));
+
+        if (!calledWithBody) {
+            throw new AssertionError(String.format(
+                    "Expected %s %s with body <%s>, but received only the bodies:%n%s",
+                    method.toUpperCase(Locale.ROOT),
+                    path,
+                    body,
+                    describeBodies(calls)));
+        }
+    }
+
+
+    private List<Request> assertEndpointCalled(String method, String path) {
+        String expectedMethod = method.toUpperCase(Locale.ROOT);
+
+        List<Request> calls = requests.stream()
+                .filter(request -> Objects.equals(expectedMethod, request.method())
+                        && Objects.equals(path, request.path()))
+                .toList();
+
+        if (calls.isEmpty()) {
+            throw new AssertionError(String.format(
+                    "Expected %s %s to be called, but the server received only:%n%s",
+                    expectedMethod,
+                    path,
+                    describeRequests()));
+        }
+
+        return calls;
+    }
+
+
+    private String describeRequests() {
+        if (requests.isEmpty()) {
+            return "(no requests)";
+        }
+        return requests.stream()
+                .map(request -> "- " + request)
+                .collect(Collectors.joining("\n"));
+    }
+
+
+    private static String describeBodies(List<Request> calls) {
+        return calls.stream()
+                .map(Request::body)
+                .distinct()
+                .map(body -> "- <" + body + ">")
+                .collect(Collectors.joining("\n"));
+    }
+
+
     private void handle(HttpExchange exchange) throws IOException {
         try (exchange) {
             String method = exchange.getRequestMethod();
             String path = exchange.getRequestURI().getPath();
 
             Map<String, String> query = parseQuery(exchange.getRequestURI().getRawQuery());
+            String body = new String(
+                    exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+
+            requests.add(new Request(method, path, query, body));
 
             Response response = responses.get(new Route(method, path, query));
 
@@ -211,6 +305,38 @@ public class HttpServerFixture extends ExternalResource {
         }
 
         return result;
+    }
+
+
+    /**
+     * A request received by the server.
+     *
+     * @param method the request method
+     * @param path the request path without query parameters
+     * @param query the received query parameters
+     * @param body the decoded request body
+     */
+    public record Request(
+                        String method,
+                        String path,
+                        Map<String, String> query,
+                        String body) {
+
+        public Request {
+            query = Map.copyOf(query);
+        }
+
+
+        @Override
+        public String toString() {
+            String suffix = query.isEmpty()
+                    ? ""
+                    : "?" + query.entrySet().stream()
+                            .map(parameter -> parameter.getKey() + "=" + parameter.getValue())
+                            .collect(Collectors.joining("&"));
+
+            return String.format("%s %s%s with body <%s>", method, path, suffix, body);
+        }
     }
 
 

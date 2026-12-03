@@ -82,7 +82,7 @@ Build the aas-templating-engine first, then this library (`mvn clean install`). 
 
 ## Test Fixtures
 
-The fixtures are published as a second artifact with classifier `tests` and can be reused by projects building on this library. They cover the `eu.bi0space.template.processing.fixture` package only: `HttpServerFixture` (generic HTTP stub with arbitrary routes), `DCOFHttpServerFixture`/`TimeSeriesElement` (sensor data stub), `ServiceContextFixture`/`PersistenceListener` (FA³ST `ServiceContext` mock with an in-memory persistence and a running HTTP endpoint), and `AasFixture` (AAS element builders).
+The fixtures are published as a second artifact with classifier `tests` and can be reused by projects building on this library. They cover the `eu.bi0space.template.processing.fixture` package only: `HttpServerFixture` (generic HTTP stub with arbitrary routes and assertions on received requests), `DCOFHttpServerFixture`/`TimeSeriesElement` (sensor data stub), `ServiceContextFixture`/`PersistenceListener` (FA³ST `ServiceContext` mock with an in-memory persistence and a running HTTP endpoint), and `AasFixture` (AAS element builders).
 
 ```xml
 <dependency>

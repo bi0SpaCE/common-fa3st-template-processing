@@ -45,7 +45,8 @@ import eu.bi0space.aas.templating.context.EvaluationContextImpl;
 import eu.bi0space.aas.templating.context.scope.TemplateContext;
 import eu.bi0space.aas.templating.exception.EnvironmentCommunicationException;
 import eu.bi0space.aas.templating.exception.MalformedTemplateExpressionException;
-import eu.bi0space.aas.templating.model.expression.value.Value;
+import eu.bi0space.aas.templating.model.expression.SubmodelElementValue;
+import eu.bi0space.aas.templating.model.expression.Value;
 import eu.bi0space.template.processing.config.AbstractTemplateProcessingConfig;
 import eu.bi0space.template.processing.exception.MissingUserInputException;
 import eu.bi0space.template.processing.exception.TemplateException;
@@ -296,10 +297,9 @@ public abstract class AbstractTemplatingSubmodelTemplateProcessor<T extends Abst
                         Value value = templatingEngine.evaluate(expression);
                         if (Objects.equals(fieldName, Constants.THIS)) {
                             // replace whole object
-                            if (Objects.isNull(value) || !value.isSubmodelElement()) {
+                            if (!(value instanceof SubmodelElementValue(SubmodelElement valueSubmodelElement))) {
                                 throw new TemplateException(String.format("cannot replace object with %s", value));
                             }
-                            SubmodelElement valueSubmodelElement = value.asSubmodelElement();
                             if (!qualifiable.getClass().isAssignableFrom(valueSubmodelElement.getClass())) {
                                 throw new TemplateException(String.format(
                                         "cannot replace object of type '%s' with object of type '%s' because it is not a subtype",
@@ -319,7 +319,7 @@ public abstract class AbstractTemplatingSubmodelTemplateProcessor<T extends Abst
                         } else {
                             TemplateHelper.setValue(qualifiable, fieldName, value.value(), template);
                             if (qualifiable instanceof Submodel submodel && Objects.equals(fieldName, Constants.FIELD_IDENTIFIABLE_ID)) {
-                                updateSubmodelId(template, submodel.getId(), value.asString());
+                                updateSubmodelId(template, submodel.getId(), value.value().toString());
                             }
                         }
                     } catch (MalformedTemplateExpressionException | EnvironmentCommunicationException e) {
