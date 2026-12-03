@@ -2,6 +2,9 @@
 
 A FA³ST Service `SubmodelTemplateProcessor` for bi0SpaCE Process/Batch digital twin submodels. It recognizes Process submodels, wires their live sensor data (DCOF, MQTT + REST), registers service operations (`CreateBatchDT`, SCES, Digital Tagging, Material Flow Tracing), and instantiates Batch digital twins from a user-defined template.
 
+> [!IMPORTANT]
+> This repository is an internal library and should not be used as a direct dependency, except if you want to develop a custom templating processor. To use bi0SpaCE, use [dpp-creator](https://github.com/bi0SpaCE/dpp-creator) or [batch-dt-creator](https://github.com/bi0SpaCE/batch-dt-creator).
+
 ## Usage
 
 The processor is configured centrally; as an end user you work with AAS data only. The exact semantic IDs and idShorts of all recognized elements are defined in [Constants.java](src/main/java/eu/bi0space/dt/faaast/service/smt/process/Constants.java); ready-to-use example templates ship in [src/main/resources](src/main/resources) and matching HTTP requests in [usage/bruno-collection](usage/bruno-collection).
@@ -78,7 +81,7 @@ Expressions are evaluated by the aas-templating-engine; see its README for the f
 
 ## Running a Service
 
-Build the aas-templating-engine first, then this library (`mvn clean install`). There is no main class — see `ManualRunnerTest` for wiring the processor into a FA³ST service, and [usage/assets/docker-compose.yml](usage/assets/docker-compose.yml) for the accompanying demo services.
+The aas-templating-engine is resolved from the bi0SpaCE GitHub Packages registry. Configure your `~/.m2/settings.xml` with a personal access token (`read:packages`) for the server id `github`, following the [GitHub Packages Maven guide](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-apache-maven-registry), then build (`mvn clean install`). There is no main class — see `ManualRunnerTest` for wiring the processor into a FA³ST service, and [usage/assets/docker-compose.yml](usage/assets/docker-compose.yml) for the accompanying demo services.
 
 ## Test Fixtures
 

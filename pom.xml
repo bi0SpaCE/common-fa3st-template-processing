@@ -20,8 +20,15 @@
             <organizationUrl>https://www.iosb.fraunhofer.de</organizationUrl>
         </developer>
     </developers>
+    <distributionManagement>
+        <repository>
+            <id>github</id>
+            <name>GitHub Packages</name>
+            <url>https://maven.pkg.github.com/bi0space/common-fa3st-template-processing</url>
+        </repository>
+    </distributionManagement>
     <properties>
-        <aas.templating.engine.version>1.0.0-SNAPSHOT</aas.templating.engine.version>
+        <aas.templating.engine.version>0.5.0-SNAPSHOT</aas.templating.engine.version>
         <checkstyle.version>14.4.0</checkstyle.version>
         <commons.beanutils.version>1.9.4</commons.beanutils.version>
         <faaast-service.version>1.4.0-SNAPSHOT</faaast-service.version>
@@ -165,6 +172,16 @@
             </snapshots>
             <id>central-snapshots</id>
             <url>https://central.sonatype.com/repository/maven-snapshots</url>
+        </repository>
+        <repository>
+            <releases>
+                <enabled>true</enabled>
+            </releases>
+            <snapshots>
+                <enabled>true</enabled>
+            </snapshots>
+            <id>github</id>
+            <url>https://maven.pkg.github.com/bi0space/dpp-templating-engine</url>
         </repository>
     </repositories>
     <build>
