@@ -1,11 +1,16 @@
-# fa3st-smt-process-processor
+# Common FA³ST Template Processing Library
 
-A FA³ST Service `SubmodelTemplateProcessor` for bi0SpaCE Process/Batch digital twin submodels. It recognizes Process submodels, wires their live sensor data (DCOF, MQTT + REST), registers service operations (`CreateBatchDT`, SCES, Digital Tagging, Material Flow Tracing), and instantiates Batch digital twins from a user-defined template.
+A FA³ST Service `SubmodelTemplateProcessor` for [bi0SpaCE](https://bi0space.com) Process/Batch digital twin submodels. It wires live sensor data of processor implementors (DCOF, MQTT + REST), registers service operations (e.g., `CreateBatchDT`, SCES, Digital Tagging, Material Flow Tracing), and instantiates AAS artifacts from a user-defined, [AAS templating language](https://github.com/bi0SpaCE/common-aas-templating-engine)-enhanced template.
+
+## Usage
 
 > [!IMPORTANT]
 > This repository is an internal library and should not be used as a direct dependency, except if you want to develop a custom templating processor. To use bi0SpaCE, use [dpp-creator](https://github.com/bi0SpaCE/dpp-creator) or [batch-dt-creator](https://github.com/bi0SpaCE/batch-dt-creator).
 
-## Usage
+Requirements:
+- JDK 21 (tested with JDK 21.0.12)
+- Maven >= 3.9.9 (tested with maven 3.9.9)
+- A GitHub personal access token (PAT, explained below)
 
 The processor is configured centrally; as an end user you work with AAS data only. The exact semantic IDs and idShorts of all recognized elements are defined in [Constants.java](src/main/java/eu/bi0space/dt/faaast/service/smt/process/Constants.java); ready-to-use example templates ship in [src/main/resources](src/main/resources) and matching HTTP requests in [usage/bruno-collection](usage/bruno-collection).
 
