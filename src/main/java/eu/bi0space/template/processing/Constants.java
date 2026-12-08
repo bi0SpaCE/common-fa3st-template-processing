@@ -33,7 +33,7 @@ public class Constants {
 
 
     public static Reference qualifier(String path) {
-        return build("/template/qualifier/" + path);
+        return build("/template/qualifier" + path);
     }
 
     // Arguments for user-provided properties as part of Create... operations
@@ -49,9 +49,9 @@ public class Constants {
     public static final String QUALIFIER_SMT_CARDINALITY_TYPE = "SMT/Cardinality";
 
     // bi0SpaCE Qualifiers
-    public static final Reference QUALIFIER_TEMPLATE_EXPRESSION_SEMANTIC_ID = qualifier("Expression");
-    public static final Reference QUALIFIER_TEMPLATE_USER_PROVIDED_SEMANTIC_ID = qualifier("UserProvided");
-    public static final Reference QUALIFIER_TEMPLATE_SENSOR_PROVIDED_SEMANTIC_ID = qualifier("SensorProvided");
+    public static final Reference QUALIFIER_TEMPLATE_EXPRESSION_SEMANTIC_ID = qualifier("/Expression");
+    public static final Reference QUALIFIER_TEMPLATE_USER_PROVIDED_SEMANTIC_ID = qualifier("/UserProvided");
+    public static final Reference QUALIFIER_TEMPLATE_SENSOR_PROVIDED_SEMANTIC_ID = qualifier("/SensorProvided");
 
     public static final Reference QUALIFIER_SERVICE_EXECUTION_SEMANTIC_ID = qualifier("/ServiceExecution");
     public static final String QUALIFIER_SERVICE_EXECUTION_TYPE_BATCH_LEVEL = "BatchLevel";
@@ -86,7 +86,7 @@ public class Constants {
     public static final String SERVICE_MFT_MATERIALS_ID_SHORT = "Materials";
 
     private static Reference smtProcessDT(String path) {
-        return build("/smt/Process/" + path);
+        return build("/smt/Process" + path);
     }
 
     // SMT Process
@@ -121,7 +121,7 @@ public class Constants {
 
     // SMT Batch
     private static Reference smtBatchDT(String path) {
-        return build("/smt/Batch/" + path);
+        return build("/smt/Batch" + path);
     }
 
     public static final Reference SMT_BATCH_SEMANTIC_ID = smtBatchDT("");
