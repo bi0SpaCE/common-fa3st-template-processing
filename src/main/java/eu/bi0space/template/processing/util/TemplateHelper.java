@@ -205,7 +205,7 @@ public class TemplateHelper {
      */
     public static Map<Reference, List<SensorLink>> findSensorProvidedProperties(Object root) {
         return findQualifiers(root, Constants.QUALIFIER_TEMPLATE_SENSOR_PROVIDED_SEMANTIC_ID).entrySet().stream()
-                .filter(x -> Property.class.isInstance(x.getKey()))
+                .filter(x -> x.getKey() instanceof Property)
                 .collect(Collectors.toMap(
                         x -> {
                             try {

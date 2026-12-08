@@ -18,6 +18,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import eu.bi0space.template.processing.fixture.server.http.HttpServerFixture;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -39,13 +40,19 @@ public class DCOFHttpServerFixture extends HttpServerFixture {
     }
 
 
-    public void doReturnSensorData(String sensorId, String start, String end, List<TimeSeriesElement> data) throws JsonProcessingException {
+    public void doReturnSensorData(String sensorId, String propertyName, String start, String end, List<TimeSeriesElement> data) throws JsonProcessingException {
+        Map<String, String> queryParams = new HashMap<>(Map.of("start", start, "end", end));
+        if (propertyName != null) {
+            queryParams.put("property", propertyName);
+        }
+
         stub(
                 "GET",
-                "/measurements",
-                Map.of("sensor", sensorId, "start", start, "end", end),
+                String.format("/%s/measurements", sensorId),
+                queryParams,
                 200,
                 "application/json",
                 new ObjectMapper().writeValueAsString(data));
     }
+
 }

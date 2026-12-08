@@ -80,7 +80,7 @@ Expressions are evaluated by the aas-templating-engine; see its README for the f
 | `${batch:PowerAggregate}` | Current value of a process property |
 | `MAX(${process:TemperatureZone1}, ${process:TemperatureZone2})` | Aggregate over live values |
 | `INTEGRAL(${process:Power},h)` | Integration over time, e.g. energy consumption |
-| `${service:Sensor(id='6c55c2da...')}` | Sensor time series from DCOF |
+| `${service:Sensor(id='6c55c2da...',property='abcde...')}` | Sensor time series from DCOF |
 | `${service:SCES():CO2eq}` | Service call, selecting an element of the result |
 | `${this:Start}` | Reference to another element of the batch being created |
 

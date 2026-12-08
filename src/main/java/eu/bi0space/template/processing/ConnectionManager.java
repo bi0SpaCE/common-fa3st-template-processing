@@ -72,24 +72,23 @@ public class ConnectionManager {
      */
     public void syncPropertySubscriptions(Submodel submodel) {
         Map<Reference, List<SensorLink>> sensorProvidedProperties = TemplateHelper.findSensorProvidedProperties(submodel);
-        sensorProvidedProperties.entrySet().stream()
-                .forEach(x -> {
-                    AssetConnectionConfig newAssetConnection = toAssetConnectionConfig(x.getKey(), x.getValue().getFirst());
-                    if (ReferenceHelper.containsSameReference(propertyMappings, x.getKey())) {
-                        AssetConnectionConfig oldAssetConnection = ReferenceHelper.getEntryBySameReference(propertyMappings, x.getKey()).getValue();
-                        if (x.getValue().isEmpty()) {
-                            deletePropertySubscription(x.getKey());
-                        }
-                        else {
-                            if (!Objects.equals(oldAssetConnection, newAssetConnection)) {
-                                updatePropertySubscription(x.getKey(), newAssetConnection);
-                            }
-                        }
+        sensorProvidedProperties.forEach((reference, sensorLinks) -> {
+            AssetConnectionConfig newAssetConnection = toAssetConnectionConfig(reference, sensorLinks.getFirst());
+            if (ReferenceHelper.containsSameReference(propertyMappings, reference)) {
+                AssetConnectionConfig oldAssetConnection = ReferenceHelper.getEntryBySameReference(propertyMappings, reference).getValue();
+                if (sensorLinks.isEmpty()) {
+                    deletePropertySubscription(reference);
+                }
+                else {
+                    if (!Objects.equals(oldAssetConnection, newAssetConnection)) {
+                        updatePropertySubscription(reference, newAssetConnection);
                     }
-                    else {
-                        createPropertySubscription(x.getKey(), newAssetConnection);
-                    }
-                });
+                }
+            }
+            else {
+                createPropertySubscription(reference, newAssetConnection);
+            }
+        });
         propertyMappings.keySet().stream()
                 .filter(x -> ReferenceHelper.startsWith(x, ReferenceBuilder.forSubmodel(submodel)))
                 .filter(x -> !ReferenceHelper.containsSameReference(sensorProvidedProperties, x))
@@ -103,10 +102,10 @@ public class ConnectionManager {
      * @param submodel the submodel
      */
     public void syncOperations(Submodel submodel) {
-        mandatoryOperations.entrySet().stream().forEach(x -> {
+        mandatoryOperations.forEach((idShortPath, operationInfo) -> {
             Reference reference = SubmodelElementIdentifier.builder()
                     .submodelId(submodel.getId())
-                    .idShortPath(x.getKey())
+                    .idShortPath(idShortPath)
                     .build()
                     .toReference();
             try {
@@ -118,7 +117,7 @@ public class ConnectionManager {
                         e);
             }
             if (!hasOperationProvider(reference)) {
-                createOperationProvider(reference, x.getValue());
+                createOperationProvider(reference, operationInfo);
             }
         });
         List<Reference> currentOperations = optionalOperations.entrySet().stream()
@@ -164,9 +163,9 @@ public class ConnectionManager {
 
 
     private AssetConnectionConfig toAssetConnectionConfig(Reference reference, SensorLink sensorLink) {
-        return switch (sensorLink.getType()) {
+        return switch (sensorLink.type()) {
             case MQTT -> toAssetConnectionConfigMqtt(reference, sensorLink);
-            default -> throw new IllegalArgumentException(String.format("unsupported sensor link type: %s", sensorLink.getType().getName()));
+            default -> throw new IllegalArgumentException(String.format("unsupported sensor link type: %s", sensorLink.type().getName()));
         };
     }
 
@@ -180,8 +179,8 @@ public class ConnectionManager {
                         .format("JSON")
                         .topic(String.format("sensors/%s/%s/%s",
                                 config.company(),
-                                sensorLink.getSensorId(),
-                                sensorLink.getProperty()))
+                                sensorLink.sensorId(),
+                                sensorLink.property()))
                         .build())
                 .build();
     }

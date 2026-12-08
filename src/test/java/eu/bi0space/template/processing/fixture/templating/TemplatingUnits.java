@@ -50,23 +50,24 @@ public final class TemplatingUnits {
      * The canonical templating test units.
      *
      * @param sensorId the id of the sensor the process data is collected for
+     * @param propertyName the name of the property within the sensor
      * @param sensorMeasurement the measurement the sensor's time series contains
      * @param batchSubmodel the batch submodel the DPP is created for
      * @return the templating test units
      */
-    public static List<TestUnit> templatingTestCases(String sensorId, double sensorMeasurement, Submodel batchSubmodel) {
+    public static List<TestUnit> templatingTestCases(String sensorId, String propertyName, double sensorMeasurement, Submodel batchSubmodel) {
         String batchStartReplacementIdShort = AasFixture.randomIdShort();
         return List.of(
                 TestUnit.property("41.0 + 1", "42.0", "value", ref -> ((Property) ref).getValue()),
                 TestUnit.renamingProperty("CONCAT('fourtytwo','-','hello')", "fourtytwo-hello"),
                 TestUnit.submodelElementList(
-                        ExpressionHelper.serviceCall(Constants.SERVICE_SENSOR_ID_SHORT, Map.of("id", sensorId)),
+                        ExpressionHelper.serviceCall(Constants.SERVICE_SENSOR_ID_SHORT, Map.of("id", sensorId, "property", propertyName)),
                         Double.toString(sensorMeasurement),
                         Constants.THIS,
                         TemplatingUnits::lastTimeSeriesValue,
                         TIME_SERIES_ID_SHORT),
                 TestUnit.property(
-                        String.format("MAX(%s)", ExpressionHelper.serviceCall(Constants.SERVICE_SENSOR_ID_SHORT, Map.of("id", sensorId))),
+                        String.format("MAX(%s)", ExpressionHelper.serviceCall(Constants.SERVICE_SENSOR_ID_SHORT, Map.of("id", sensorId, "property", propertyName))),
                         Double.toString(sensorMeasurement),
                         "value",
                         x -> ((Property) x).getValue()),
@@ -86,7 +87,7 @@ public final class TemplatingUnits {
 
     /**
      * The own property of the DPP that the {@code ${this:...}} test unit references. The DPP template under test has
-     * to contain it for the test units of {@link #templatingTestCases(String, double, Submodel)} to resolve.
+     * to contain it for the test units of {@link #templatingTestCases(String, String, double, Submodel)} to resolve.
      *
      * @return the property of the DPP template to retrieve from
      */

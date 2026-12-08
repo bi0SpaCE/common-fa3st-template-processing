@@ -27,6 +27,8 @@ import de.fraunhofer.iosb.ilt.faaast.service.util.StringHelper;
 import eu.bi0space.aas.templating.model.expression.TimeSeriesValue;
 import eu.bi0space.aas.templating.model.expression.Value;
 import eu.bi0space.template.processing.config.DCOFConfig;
+import eu.bi0space.template.processing.model.SensorLink;
+import eu.bi0space.template.processing.model.SensorLinkType;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -34,6 +36,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -51,7 +54,7 @@ public class CachedSensorDataProvider {
     private final Instant start;
     private final Instant end;
     private final DCOFConfig config;
-    private final Map<String, TimeSeriesValue> sensorData = new HashMap<>();
+    private final Map<SensorLink, TimeSeriesValue> sensorData = new HashMap<>();
     private final ObjectMapper mapper = new ObjectMapper().registerModule(new SimpleModule().addDeserializer(Map.class, new SensorDataDeserializer()));
 
     private CachedSensorDataProvider(Instant start, Instant end, DCOFConfig config) {
@@ -75,46 +78,46 @@ public class CachedSensorDataProvider {
             if (Objects.isNull(x) || x.length == 0) {
                 return new TimeSeriesValue(Map.of());
             }
-            String sensorId = getSensorId(x);
-            if (StringHelper.isBlank(sensorId)) {
-                throw new IllegalArgumentException(String.format("invalid sensorId (expected: non-empty, actual: %s)", sensorId));
+            if (x.length != 2) {
+                throw new IllegalArgumentException(String.format("invalid number of arguments (expected: 2, actual: %d)", x.length));
             }
-            // TODO accept two parameters: id, property
-            return provider.getSensorData(sensorId);
+            String sensorId = getArgumentByName(x, "id");
+            String propertyName = getArgumentByName(x, "property");
+
+            SensorLink sensorLink = new SensorLink(SensorLinkType.HTTP_POLL, sensorId, propertyName);
+
+            return provider.getSensorData(sensorLink);
         };
     }
 
 
-    private static String getSensorId(OperationVariable[] x) {
-        if (x.length != 1) {
-            throw new IllegalArgumentException(String.format("invalid number of arguments (expected: 1, actual: %d)", x.length));
-        }
-        OperationVariable input = x[0];
-        if (Objects.isNull(input) || Objects.isNull(input.getValue())) {
-            throw new IllegalArgumentException("invalid input: null");
-        }
-        if (!Objects.equals("id", input.getValue().getIdShort())) {
-            throw new IllegalArgumentException(String.format("invalid argument name(expected: id, actual: %s)", input.getValue().getIdShort()));
-        }
-        if (!(input.getValue() instanceof Property)) {
-            throw new IllegalArgumentException(String.format("invalid argument type(expected: Property, actual: %s)", input.getValue().getClass().getSimpleName()));
-        }
-        return ((Property) input.getValue()).getValue();
+    private static String getArgumentByName(OperationVariable[] x, String argumentName) {
+        return Arrays.stream(x).toList().stream()
+                .filter(Objects::nonNull)
+                .map(OperationVariable::getValue)
+                .filter(value -> Objects.equals(argumentName, value.getIdShort()))
+                .filter(Property.class::isInstance)
+                .map(Property.class::cast)
+                .map(Property::getValue)
+                .filter(value -> !StringHelper.isBlank(value))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(String.format("invalid sensor argument: expected: %s, actual: %s", argumentName, Arrays.toString(x))));
     }
 
 
-    private TimeSeriesValue getSensorData(String sensorID) {
-        if (!sensorData.containsKey(sensorID)) {
-            sensorData.put(sensorID, fetchSensorData(sensorID));
+    private TimeSeriesValue getSensorData(SensorLink sensorLink) {
+        if (!sensorData.containsKey(sensorLink)) {
+            sensorData.put(sensorLink, fetchSensorData(sensorLink));
         }
-        return sensorData.get(sensorID);
+        return sensorData.get(sensorLink);
     }
 
 
-    private TimeSeriesValue fetchSensorData(String sensorId) {
-        URI uri = URI.create(String.format("%s/measurements?sensor=%s&start=%s&end=%s",
+    private TimeSeriesValue fetchSensorData(SensorLink sensorLink) {
+        URI uri = URI.create(String.format("%s/%s/measurements?property=%s&start=%s&end=%s",
                 stripRight(config.restEndpoint(), "/"),
-                EncodingHelper.urlEncode(sensorId),
+                EncodingHelper.urlEncode(sensorLink.sensorId()),
+                EncodingHelper.urlEncode(sensorLink.property()),
                 EncodingHelper.urlEncode(DateTimeFormatter.ISO_INSTANT.format(start)),
                 EncodingHelper.urlEncode(DateTimeFormatter.ISO_INSTANT.format(end))));
         HttpRequest request = HttpRequest.newBuilder()
@@ -122,24 +125,25 @@ public class CachedSensorDataProvider {
                 .GET()
                 .build();
         HttpResponse<String> response;
+        String failureMessage = String.format("failed to read sensor data (uri: %s)", uri);
         try (HttpClient client = HttpClient.newHttpClient()) {
             response = client.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() == 200) {
                 return parseTimeSeries(response.body());
             }
             else {
-                throw new RuntimeException(String.format("failed to read sensor data (sensorID: %s, status code: %d, response: %s)",
-                        sensorId,
+                throw new RuntimeException(String.format("failed to read sensor data (uri: %s, status code: %d, response: %s)",
+                        uri,
                         response.statusCode(),
                         response.body()));
             }
         }
         catch (IOException e) {
-            throw new RuntimeException(String.format("failed to read sensor data (uri: %s, sensorID: %s)", uri, sensorId), e);
+            throw new RuntimeException(failureMessage, e);
         }
         catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new RuntimeException(String.format("failed to read sensor data (uri: %s, sensorID: %s)", uri, sensorId), e);
+            throw new RuntimeException(failureMessage, e);
         }
     }
 
