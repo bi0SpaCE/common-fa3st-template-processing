@@ -14,22 +14,21 @@
  */
 package eu.bi0space.template.processing.serialization;
 
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.databind.DeserializationContext;
-import com.fasterxml.jackson.databind.JsonDeserializer;
-import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
 import java.time.temporal.TemporalAccessor;
+import tools.jackson.core.JsonParser;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.ValueDeserializer;
 
 
 /**
  * Deserializer for OffsetDateTime fixing timezone to server timezone if none is provided.
  */
-public class OffsetDateTimeDeserializer extends JsonDeserializer<OffsetDateTime> {
+public class OffsetDateTimeDeserializer extends ValueDeserializer<OffsetDateTime> {
 
     private static final DateTimeFormatter FLEXIBLE_FORMATTER = new DateTimeFormatterBuilder()
             .appendPattern("yyyy-MM-dd'T'HH:mm:ss")
@@ -39,8 +38,8 @@ public class OffsetDateTimeDeserializer extends JsonDeserializer<OffsetDateTime>
             .toFormatter();
 
     @Override
-    public OffsetDateTime deserialize(JsonParser parser, DeserializationContext context) throws IOException {
-        String text = parser.getText();
+    public OffsetDateTime deserialize(JsonParser parser, DeserializationContext context) {
+        String text = parser.getString();
         TemporalAccessor ta = FLEXIBLE_FORMATTER.parseBest(
                 text,
                 OffsetDateTime::from,

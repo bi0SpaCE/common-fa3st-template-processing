@@ -29,12 +29,11 @@
     </distributionManagement>
     <properties>
         <aas.templating.engine.version>0.5.0-SNAPSHOT</aas.templating.engine.version>
-        <checkstyle.version>14.4.0</checkstyle.version>
-        <commons.beanutils.version>1.9.4</commons.beanutils.version>
-        <faaast-service.version>1.4.0-SNAPSHOT</faaast-service.version>
-        <jackson.version>2.22.2</jackson.version>
+        <checkstyle.version>14.5.0</checkstyle.version>
+        <commons.beanutils.version>1.11.0</commons.beanutils.version>
+        <faaast-service.version>2.0.0</faaast-service.version>
+        <jackson.version>3.3.0</jackson.version>
         <junit.version>4.13.2</junit.version>
-        <logback.version>1.6.3</logback.version>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
         <maven.plugin.checkstyle.version>3.6.0</maven.plugin.checkstyle.version>
@@ -49,30 +48,10 @@
         <slf4j.ext.version>1.0.0-jdk6</slf4j.ext.version>
         <slf4j.test.version>3.0.3</slf4j.test.version>
         <slf4j.version>2.0.19</slf4j.version>
-        <spring.version>6.2.0</spring.version>
+        <spring.version>7.1.0</spring.version>
         <tika.version>2.9.2</tika.version>
     </properties>
     <dependencies>
-        <dependency>
-            <groupId>ch.qos.logback</groupId>
-            <artifactId>logback-classic</artifactId>
-            <version>${logback.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
-            <artifactId>jackson-core</artifactId>
-            <version>${jackson.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
-            <artifactId>jackson-databind</artifactId>
-            <version>${jackson.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>com.fasterxml.jackson.datatype</groupId>
-            <artifactId>jackson-datatype-jsr310</artifactId>
-            <version>${jackson.version}</version>
-        </dependency>
         <dependency>
             <groupId>commons-beanutils</groupId>
             <artifactId>commons-beanutils</artifactId>
@@ -100,22 +79,7 @@
         </dependency>
         <dependency>
             <groupId>de.fraunhofer.iosb.ilt.faaast.service</groupId>
-            <artifactId>filestorage-memory</artifactId>
-            <version>${faaast-service.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>de.fraunhofer.iosb.ilt.faaast.service</groupId>
-            <artifactId>messagebus-internal</artifactId>
-            <version>${faaast-service.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>de.fraunhofer.iosb.ilt.faaast.service</groupId>
             <artifactId>model</artifactId>
-            <version>${faaast-service.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>de.fraunhofer.iosb.ilt.faaast.service</groupId>
-            <artifactId>persistence-memory</artifactId>
             <version>${faaast-service.version}</version>
         </dependency>
         <dependency>
@@ -135,20 +99,10 @@
             <version>${tika.version}</version>
         </dependency>
         <dependency>
-            <groupId>org.apache.tika</groupId>
-            <artifactId>tika-parsers-standard-package</artifactId>
-            <version>${tika.version}</version>
-        </dependency>
-        <dependency>
             <groupId>org.mockito</groupId>
             <artifactId>mockito-core</artifactId>
             <version>${mockito.version}</version>
             <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.slf4j</groupId>
-            <artifactId>slf4j-api</artifactId>
-            <version>${slf4j.version}</version>
         </dependency>
         <dependency>
             <groupId>org.springframework</groupId>
@@ -159,6 +113,16 @@
             <groupId>org.springframework</groupId>
             <artifactId>spring-core</artifactId>
             <version>${spring.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>tools.jackson.core</groupId>
+            <artifactId>jackson-core</artifactId>
+            <version>${jackson.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>tools.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>${jackson.version}</version>
         </dependency>
     </dependencies>
     <repositories>

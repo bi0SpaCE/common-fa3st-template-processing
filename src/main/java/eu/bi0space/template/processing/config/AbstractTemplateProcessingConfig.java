@@ -26,9 +26,6 @@ import org.eclipse.digitaltwin.aas4j.v3.model.builder.ExtendableBuilder;
 public abstract class AbstractTemplateProcessingConfig<T extends AbstractTemplatingSubmodelTemplateProcessor> extends SubmodelTemplateProcessorConfig<T> {
 
     private DCOFConfig dataCollectionConfig;
-    private DigitalTaggingConfig digitalTaggingConfig;
-    private MFTConfig materialFlowConfig;
-    private SCESConfig scesConfig;
     private String preferredLanguage;
 
     public DCOFConfig getDataCollectionConfig() {
@@ -38,36 +35,6 @@ public abstract class AbstractTemplateProcessingConfig<T extends AbstractTemplat
 
     public void setDataCollectionConfig(DCOFConfig dataCollectionConfig) {
         this.dataCollectionConfig = dataCollectionConfig;
-    }
-
-
-    public DigitalTaggingConfig getDigitalTaggingConfig() {
-        return digitalTaggingConfig;
-    }
-
-
-    public void setDigitalTaggingConfig(DigitalTaggingConfig digitalTaggingConfig) {
-        this.digitalTaggingConfig = digitalTaggingConfig;
-    }
-
-
-    public MFTConfig getMaterialFlowConfig() {
-        return materialFlowConfig;
-    }
-
-
-    public void setMaterialFlowConfig(MFTConfig materialFlowConfig) {
-        this.materialFlowConfig = materialFlowConfig;
-    }
-
-
-    public SCESConfig getScesConfig() {
-        return scesConfig;
-    }
-
-
-    public void setScesConfig(SCESConfig scesConfig) {
-        this.scesConfig = scesConfig;
     }
 
 
@@ -91,9 +58,6 @@ public abstract class AbstractTemplateProcessingConfig<T extends AbstractTemplat
         }
         AbstractTemplateProcessingConfig other = (AbstractTemplateProcessingConfig) o;
         return Objects.equals(dataCollectionConfig, other.dataCollectionConfig)
-                && Objects.equals(digitalTaggingConfig, other.digitalTaggingConfig)
-                && Objects.equals(materialFlowConfig, other.materialFlowConfig)
-                && Objects.equals(scesConfig, other.scesConfig)
                 && Objects.equals(preferredLanguage, other.preferredLanguage);
     }
 
@@ -109,24 +73,6 @@ public abstract class AbstractTemplateProcessingConfig<T extends AbstractTemplat
 
         public B dataCollectionConfig(DCOFConfig dataCollectionConfig) {
             getBuildingInstance().setDataCollectionConfig(dataCollectionConfig);
-            return getSelf();
-        }
-
-
-        public B digitalTaggingConfig(DigitalTaggingConfig digitalTaggingConfig) {
-            getBuildingInstance().setDigitalTaggingConfig(digitalTaggingConfig);
-            return getSelf();
-        }
-
-
-        public B materialFlowConfig(MFTConfig materialFlowConfig) {
-            getBuildingInstance().setMaterialFlowConfig(materialFlowConfig);
-            return getSelf();
-        }
-
-
-        public B scesConfig(SCESConfig scesConfig) {
-            getBuildingInstance().setScesConfig(scesConfig);
             return getSelf();
         }
 

@@ -16,16 +16,11 @@ package eu.bi0space.template.processing;
 
 import static eu.bi0space.template.processing.Constants.ID_PLACEHOLER;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import de.fraunhofer.iosb.ilt.faaast.service.ServiceContext;
-import de.fraunhofer.iosb.ilt.faaast.service.assetconnection.http.util.HttpConstants;
 import de.fraunhofer.iosb.ilt.faaast.service.config.CoreConfig;
 import de.fraunhofer.iosb.ilt.faaast.service.endpoint.http.HttpEndpoint;
 import de.fraunhofer.iosb.ilt.faaast.service.model.IdShortPath;
 import de.fraunhofer.iosb.ilt.faaast.service.model.Interface;
-import de.fraunhofer.iosb.ilt.faaast.service.model.TypedInMemoryFile;
 import de.fraunhofer.iosb.ilt.faaast.service.model.api.modifier.QueryModifier;
 import de.fraunhofer.iosb.ilt.faaast.service.model.api.paging.Page;
 import de.fraunhofer.iosb.ilt.faaast.service.model.api.paging.PagingInfo;
@@ -52,17 +47,6 @@ import eu.bi0space.template.processing.exception.TemplateException;
 import eu.bi0space.template.processing.model.OperationInfo;
 import eu.bi0space.template.processing.util.AasEnumHelper;
 import eu.bi0space.template.processing.util.TemplateHelper;
-import java.io.BufferedReader;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URI;
-import java.net.URISyntaxException;
-import java.net.URL;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -93,6 +77,7 @@ import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultSubmodelElementCollect
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeanUtils;
+import tools.jackson.databind.ObjectMapper;
 
 
 /**
@@ -108,9 +93,7 @@ public abstract class AbstractTemplatingSubmodelTemplateProcessor<T extends Abst
     protected ConnectionManager connectionManager;
 
     protected T config;
-    protected final ObjectMapper mapper = new ObjectMapper()
-            .registerModule(new JavaTimeModule())
-            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+    protected final ObjectMapper mapper = new ObjectMapper();
     protected ServiceContext serviceContext;
     protected final Map<String, Submodel> submodels = new HashMap<>();
 
@@ -165,47 +148,6 @@ public abstract class AbstractTemplatingSubmodelTemplateProcessor<T extends Abst
             cursor = page.getMetadata().getCursor();
         } while (Objects.nonNull(cursor));
         throw new IllegalArgumentException(String.format("No parent AAS found for submodel (submodelId: %s)", submodelId));
-    }
-
-
-    protected TypedInMemoryFile generateTag(String batchId) {
-        try {
-            URL url = new URI(String.format("%s/generate-tag", config.getDigitalTaggingConfig().endpoint())).toURL();
-            HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-            connection.setRequestMethod("POST");
-            connection.setDoOutput(true);
-            connection.setRequestProperty("Content-Type", "application/json");
-            String payload = "{\"batchId\":\"" + batchId + "\"}";
-            try (OutputStream os = connection.getOutputStream()) {
-                os.write(payload.getBytes(StandardCharsets.UTF_8));
-            }
-            int responseCode = connection.getResponseCode();
-            InputStream is;
-            if (responseCode >= 200 && responseCode < 300) {
-                is = connection.getInputStream();
-            }
-            else {
-                is = connection.getErrorStream();
-                throw new RuntimeException(String.format(
-                        "failed to generate tag (reason: %s)",
-                        new BufferedReader(new InputStreamReader(is))
-                                .lines().reduce("", (acc, line) -> acc + line)));
-            }
-            try (InputStream inputStream = is; ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-                byte[] buffer = new byte[1024];
-                int bytesRead;
-                while ((bytesRead = inputStream.read(buffer)) != -1) {
-                    baos.write(buffer, 0, bytesRead);
-                }
-                return new TypedInMemoryFile.Builder()
-                        .contentType(connection.getHeaderField(HttpConstants.CONTENT_TYPE))
-                        .content(baos.toByteArray())
-                        .build();
-            }
-        }
-        catch (URISyntaxException | IOException e) {
-            throw new RuntimeException(String.format("failed to generate tag (reason: %s)", e.getMessage()), e);
-        }
     }
 
 
@@ -304,18 +246,18 @@ public abstract class AbstractTemplatingSubmodelTemplateProcessor<T extends Abst
                                 valueSubmodelElement.getClass()
                         ));
                     }
-                    if (qualifiable instanceof Submodel oldSubmodel && valueSubmodelElement instanceof Submodel newSubmodel) {
-                        updateSubmodelId(template, oldSubmodel.getId(), newSubmodel.getId());
-                    }
                     // TODO this will NOT replace the idShort in any case. is this desired?
                     String idShortOld = qualifiable instanceof Referable r ? r.getIdShort() : null;
                     BeanUtils.copyProperties(valueSubmodelElement, qualifiable);
                     if (idShortOld != null) {
                         ((Referable) qualifiable).setIdShort(idShortOld);
                     }
+                    if (qualifiable instanceof Submodel oldSubmodel && valueSubmodelElement instanceof Submodel newSubmodel) {
+                        updateSubmodelId(template, oldSubmodel.getId(), newSubmodel.getId());
+                    }
                 }
                 else {
-                    TemplateHelper.setValue(qualifiable, fieldName, value.value(), template);
+                    TemplateHelper.setValue(qualifiable, fieldName, value.value(), template, serviceContext.getFileStorage());
                     if (qualifiable instanceof Submodel submodel && Objects.equals(fieldName, Constants.FIELD_IDENTIFIABLE_ID)) {
                         updateSubmodelId(template, submodel.getId(), value.value().toString());
                     }

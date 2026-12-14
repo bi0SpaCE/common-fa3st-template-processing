@@ -57,6 +57,8 @@ public class BatchDT extends AasFixture {
                 .id(randomIdShort())
                 .semanticId(Constants.SMT_BATCH_SEMANTIC_ID)
                 .description(englishLangString("My test batch DT"))
+                .submodelElements(emptyProperty(Constants.BATCH_BATCH_ID_ID_SHORT))
+                .submodelElements(emptyProperty(Constants.BATCH_BATCH_NO_ID_SHORT))
                 .submodelElements(emptyProperty(Constants.BATCH_START_ID_SHORT))
                 .submodelElements(emptyProperty(Constants.BATCH_END_ID_SHORT))
                 .submodelElements(emptyProperty(Constants.BATCH_OUTPUT_AMOUNT_ID_SHORT))
@@ -77,13 +79,14 @@ public class BatchDT extends AasFixture {
     }
 
 
-    public static OperationVariable[] createBatchInputs(String batchId, Instant start, Instant end, Double amount, String unit) {
+    public static OperationVariable[] createBatchInputs(String batchId, String batchNo, Instant start, Instant end, Double amount, String unit) {
         return createBatchInputs(batchId, start, end, amount, unit,
                 (SubmodelElementList) emptyList(Constants.CREATE_ARGUMENT_USER_PROVIDED_PROPERTIES_ID_SHORT));
     }
 
 
-    public static OperationVariable[] createBatchInputs(String batchId, Instant start, Instant end, Double amount, String unit, SubmodelElementList userProvidedProperties) {
+    public static OperationVariable[] createBatchInputs(String batchId, Instant start, Instant end, Double amount, String unit,
+                                                        SubmodelElementList userProvidedProperties) {
         return new OperationVariable[] {
                 operationVariable(property(Constants.PROCESS_CREATE_BATCH_DT_BATCH_ID_ID_SHORT, batchId, DataTypeDefXsd.STRING)),
                 operationVariable(property(Constants.PROCESS_CREATE_BATCH_DT_START_ID_SHORT, DateTimeFormatter.ISO_INSTANT.format(start), DataTypeDefXsd.DATE_TIME)),

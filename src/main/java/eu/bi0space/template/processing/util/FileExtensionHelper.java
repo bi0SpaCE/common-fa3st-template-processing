@@ -14,12 +14,12 @@
  */
 package eu.bi0space.template.processing.util;
 
-import de.fraunhofer.iosb.ilt.faaast.service.model.TypedInMemoryFile;
 import de.fraunhofer.iosb.ilt.faaast.service.util.StringHelper;
 import java.util.Objects;
 import org.apache.tika.Tika;
 import org.apache.tika.config.TikaConfig;
 import org.apache.tika.mime.MimeTypes;
+import org.eclipse.digitaltwin.aas4j.v3.model.Blob;
 
 
 /**
@@ -41,14 +41,14 @@ public class FileExtensionHelper {
      * @param file the file information
      * @return the file extensions include ., e.g., {@code .img}
      */
-    public static String determineFileExtensionForImage(TypedInMemoryFile file) {
+    public static String determineFileExtensionForImage(Blob file) {
         String effectiveMime = null;
 
         if (!StringHelper.isBlank(file.getContentType())) {
             effectiveMime = file.getContentType();
         }
-        else if (Objects.nonNull(file.getContent()) && file.getContent().length > 0) {
-            effectiveMime = TIKA.detect(file.getContent());
+        else if (Objects.nonNull(file.getValue()) && file.getValue().length > 0) {
+            effectiveMime = TIKA.detect(file.getValue());
         }
         if (!StringHelper.isBlank(effectiveMime)) {
             try {

@@ -23,7 +23,7 @@ import org.eclipse.digitaltwin.aas4j.v3.model.Reference;
  */
 public class Constants {
 
-    private Constants() {}
+    protected Constants() {}
 
     private static final String VERSION_SUFFIX = "";
 
@@ -146,6 +146,7 @@ public class Constants {
     public static final Reference BATCH_CREATE_PRODUCT_DPPS_ENDPOINTS_AAS_ENDPOINT_SEMANTIC_ID = smtBatchDT("/CreateProductDPPs/Endpoints/AASEndpoint");
     public static final Reference BATCH_CREATE_PRODUCT_DPPS_ENDPOINTS_DPP_ENDPOINT_SEMANTIC_ID = smtBatchDT("/CreateProductDPPs/Endpoints/DPPEndpoint");
 
+    public static final String BATCH_BATCH_ID_ID_SHORT = "BatchID";
     public static final String BATCH_BATCH_NO_ID_SHORT = "BatchNo";
     public static final String BATCH_START_ID_SHORT = "Start";
     public static final String BATCH_END_ID_SHORT = "End";

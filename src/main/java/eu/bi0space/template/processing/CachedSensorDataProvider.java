@@ -14,14 +14,7 @@
  */
 package eu.bi0space.template.processing;
 
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.DeserializationContext;
-import com.fasterxml.jackson.databind.JsonDeserializer;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.module.SimpleModule;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import de.fraunhofer.iosb.ilt.faaast.service.util.EncodingHelper;
 import de.fraunhofer.iosb.ilt.faaast.service.util.StringHelper;
 import eu.bi0space.aas.templating.model.expression.TimeSeriesValue;
@@ -36,13 +29,25 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
+import java.util.AbstractMap;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.eclipse.digitaltwin.aas4j.v3.model.OperationVariable;
 import org.eclipse.digitaltwin.aas4j.v3.model.Property;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.JsonParser;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ValueDeserializer;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.module.SimpleModule;
 
 
 /**
@@ -55,7 +60,9 @@ public class CachedSensorDataProvider {
     private final Instant end;
     private final DCOFConfig config;
     private final Map<SensorLink, TimeSeriesValue> sensorData = new HashMap<>();
-    private final ObjectMapper mapper = new ObjectMapper().registerModule(new SimpleModule().addDeserializer(Map.class, new SensorDataDeserializer()));
+    private final ObjectMapper mapper = JsonMapper.builder()
+            .addModule(new SimpleModule().addDeserializer(Map.class, new SensorDataDeserializer()))
+            .build();
 
     private CachedSensorDataProvider(Instant start, Instant end, DCOFConfig config) {
         this.start = start;
@@ -147,15 +154,15 @@ public class CachedSensorDataProvider {
         }
     }
 
-    static class SensorDataDeserializer extends JsonDeserializer<Map<Instant, Double>> {
+    static class SensorDataDeserializer extends ValueDeserializer<Map<Instant, Double>> {
         private static final DateTimeFormatter formatter = DateTimeFormatter.ISO_OFFSET_DATE_TIME;
 
         @Override
-        public Map<Instant, Double> deserialize(JsonParser parser, DeserializationContext context) throws IOException {
+        public Map<Instant, Double> deserialize(JsonParser parser, DeserializationContext context) {
             Map<Instant, Double> map = new HashMap<>();
-            JsonNode node = parser.getCodec().readTree(parser);
+            JsonNode node = parser.readValueAsTree();
             for (JsonNode objNode: node) {
-                String timeStr = objNode.get("time").asText();
+                String timeStr = objNode.get("time").asString();
                 Double value = objNode.get("value").asDouble();
                 Instant instant = formatter.parse(timeStr, Instant::from);
                 map.put(instant, value);
@@ -166,9 +173,9 @@ public class CachedSensorDataProvider {
 
     private TimeSeriesValue parseTimeSeries(String timeSeriesString) {
         try {
-            return new TimeSeriesValue(mapper.readValue(timeSeriesString, new TypeReference<Map<Instant, Double>>() {}));
+            return new TimeSeriesValue(mapper.readValue(timeSeriesString, SensorResponseFormat.class).map());
         }
-        catch (JsonProcessingException e) {
+        catch (JacksonException e) {
             throw new RuntimeException(String.format("failed to parse sensor data (rawData: %s)", timeSeriesString), e);
         }
     }
@@ -178,4 +185,21 @@ public class CachedSensorDataProvider {
         return s.endsWith(suffix) ? s.substring(0, s.length() - 1) : s;
     }
 
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    private record SensorResponseFormat(List<Measurement> measurements) {
+        public Map<Instant, Double> map() {
+            return measurements.stream()
+                    .map(Measurement::entry)
+                    .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (x, y) -> y, LinkedHashMap::new));
+        }
+    }
+
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record Measurement(Instant time, Double value) {
+        public Map.Entry<Instant, Double> entry() {
+            return new AbstractMap.SimpleEntry<>(time(), value());
+        }
+    }
 }

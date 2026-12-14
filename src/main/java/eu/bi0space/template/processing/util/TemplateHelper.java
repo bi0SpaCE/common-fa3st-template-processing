@@ -14,6 +14,7 @@
  */
 package eu.bi0space.template.processing.util;
 
+import de.fraunhofer.iosb.ilt.faaast.service.filestorage.FileStorage;
 import de.fraunhofer.iosb.ilt.faaast.service.model.exception.AmbiguousElementException;
 import de.fraunhofer.iosb.ilt.faaast.service.model.visitor.AssetAdministrationShellElementWalker;
 import de.fraunhofer.iosb.ilt.faaast.service.model.visitor.DefaultAssetAdministrationShellElementVisitor;
@@ -21,6 +22,7 @@ import de.fraunhofer.iosb.ilt.faaast.service.util.EnvironmentHelper;
 import de.fraunhofer.iosb.ilt.faaast.service.util.ReferenceHelper;
 import de.fraunhofer.iosb.ilt.faaast.service.util.StringHelper;
 import eu.bi0space.template.processing.Constants;
+import eu.bi0space.template.processing.converter.BlobToFilePathConverter;
 import eu.bi0space.template.processing.converter.LangStringConverter;
 import eu.bi0space.template.processing.converter.ReferableToReferenceConverter;
 import eu.bi0space.template.processing.converter.StringToEnumConverter;
@@ -65,7 +67,7 @@ public class TemplateHelper {
      * @return the updated object
      */
     public static <T> T setValue(T object, String attribute, Object value) {
-        return setValue(object, attribute, value, null);
+        return setValue(object, attribute, value, null, null);
     }
 
 
@@ -77,13 +79,14 @@ public class TemplateHelper {
      * @param attribute the attribute name to set the value for
      * @param value the value
      * @param environment environment to create references for submodel elements. Can be null if not needed.
+     * @param fileStorage access to the file storage to convert a blob into a file path.
      * @return the updated object
      */
-    public static <T> T setValue(T object, String attribute, Object value, Environment environment) {
+    public static <T> T setValue(T object, String attribute, Object value, Environment environment, FileStorage<?> fileStorage) {
         try {
             BeanWrapper wrapper = new BeanWrapperImpl(object);
             wrapper.setAutoGrowNestedPaths(true);
-            wrapper.setConversionService(newConversionSerice(environment));
+            wrapper.setConversionService(newConversionService(environment, fileStorage));
             wrapper.setPropertyValue(attribute, value);
         }
         catch (Exception e) {
@@ -97,12 +100,13 @@ public class TemplateHelper {
     }
 
 
-    private static GenericConversionService newConversionSerice(Environment environment) {
+    private static GenericConversionService newConversionService(Environment environment, FileStorage<?> fileStorage) {
         GenericConversionService result = new DefaultConversionService();
         result.addConverter(String.class, Reference.class, ReferenceHelper::parse);
         result.addConverter(new ReferableToReferenceConverter(environment));
         result.addConverter(new LangStringConverter());
         result.addConverter(new StringToEnumConverter());
+        result.addConverter(new BlobToFilePathConverter(fileStorage));
         return result;
     }
 

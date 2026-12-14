@@ -204,7 +204,7 @@ public class TemplateHelperTest {
         T expected = DeepCopyHelper.deepCopy(aasElement);
         modifyExpected.accept(expected);
         T actual = DeepCopyHelper.deepCopy(aasElement);
-        TemplateHelper.setValue(actual, attribute, newValue, environment);
+        TemplateHelper.setValue(actual, attribute, newValue, environment, null);
         Assert.assertEquals(expected, actual);
     }
 
