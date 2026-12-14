@@ -74,10 +74,7 @@ import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElementCollection;
 import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElementList;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultProperty;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultSubmodelElementCollection;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeanUtils;
-import tools.jackson.databind.ObjectMapper;
 
 
 /**
@@ -87,13 +84,11 @@ import tools.jackson.databind.ObjectMapper;
  */
 public abstract class AbstractTemplatingSubmodelTemplateProcessor<T extends AbstractTemplateProcessingConfig> implements SubmodelTemplateProcessor<T> {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(AbstractTemplatingSubmodelTemplateProcessor.class);
     protected static final String REGEX_SUBMODEL_ENDPOINT = String.format("^%s-[0-9]+\\.[0-9]+$", Interface.SUBMODEL.getName());
 
     protected ConnectionManager connectionManager;
 
     protected T config;
-    protected final ObjectMapper mapper = new ObjectMapper();
     protected ServiceContext serviceContext;
     protected final Map<String, Submodel> submodels = new HashMap<>();
 
@@ -104,8 +99,7 @@ public abstract class AbstractTemplatingSubmodelTemplateProcessor<T extends Abst
         this.connectionManager = new ConnectionManager(
                 serviceContext,
                 config.getDataCollectionConfig(),
-                getMandatoryOperations(),
-                getOptionalOperations());
+                getMandatoryOperations());
     }
 
 
@@ -122,15 +116,6 @@ public abstract class AbstractTemplatingSubmodelTemplateProcessor<T extends Abst
      * @return map of the operations
      */
     protected abstract Map<IdShortPath, OperationInfo> getMandatoryOperations();
-
-
-    /**
-     * Gets a map of all optional operation implementations that should automatically be created/linked in a processed
-     * submodel.
-     *
-     * @return map of the operations
-     */
-    protected abstract Map<IdShortPath, OperationInfo> getOptionalOperations();
 
 
     protected AssetAdministrationShell findParent(String submodelId) throws PersistenceException {

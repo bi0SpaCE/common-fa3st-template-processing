@@ -49,19 +49,16 @@ public class ConnectionManager {
     private final ServiceContext serviceContext;
     private final DCOFConfig config;
     private final Map<IdShortPath, OperationInfo> mandatoryOperations;
-    private final Map<IdShortPath, OperationInfo> optionalOperations;
     private final Map<Reference, AssetConnectionConfig> propertyMappings = new HashMap<>();
     private final Map<Reference, OperationInfo> operationMappings = new HashMap<>();
 
     public ConnectionManager(
             ServiceContext serviceContext,
             DCOFConfig config,
-            Map<IdShortPath, OperationInfo> mandatoryOperations,
-            Map<IdShortPath, OperationInfo> optionalOperations) {
+            Map<IdShortPath, OperationInfo> mandatoryOperations) {
         this.serviceContext = serviceContext;
         this.config = config;
         this.mandatoryOperations = mandatoryOperations;
-        this.optionalOperations = optionalOperations;
     }
 
 
@@ -120,30 +117,6 @@ public class ConnectionManager {
                 createOperationProvider(reference, operationInfo);
             }
         });
-        List<Reference> currentOperations = optionalOperations.entrySet().stream()
-                .map(x -> {
-                    Reference reference = SubmodelElementIdentifier.builder()
-                            .submodelId(submodel.getId())
-                            .idShortPath(x.getKey())
-                            .build()
-                            .toReference();
-                    try {
-                        EnvironmentHelper.resolve(reference, submodel, Operation.class);
-                        if (!hasOperationProvider(reference)) {
-                            createOperationProvider(reference, x.getValue());
-                        }
-                        return reference;
-                    }
-                    catch (ResourceNotFoundException e) {
-                        // ignore
-                        return null;
-                    }
-                })
-                .filter(Objects::nonNull)
-                .toList();
-        getOperationProviders(submodel.getId()).stream()
-                .filter(x -> !currentOperations.contains(x))
-                .forEach(this::deleteOperationProvider);
     }
 
 
