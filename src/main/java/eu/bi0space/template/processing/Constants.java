@@ -174,7 +174,7 @@ public class Constants {
     // SMT DPP Metadata
     public static final Reference DPP_METADATA_V1_SEMANTIC_ID = ReferenceBuilder.global("https://admin-shell.io/idta/cds/dppMetadata/1");
     public static final Reference DPP_METADATA_V2_SEMANTIC_ID = ReferenceBuilder.global("https://admin-shell.io/idta/cds/dppMetadata/2");
-    public static final Reference DPP_METADATA_CONTENT_SPECIFICATION_ID_SEMANTIC_ID = ReferenceBuilder.global("https://admin-shell.io/idta/cds/contentSpecificationId/1");
+    public static final Reference DPP_METADATA_CONTENT_SPECIFICATION_ID_SEMANTIC_ID = ReferenceBuilder.global("https://admin-shell.io/idta/cds/contentSpecificationIds/1");
 
     public static final String DPP_METADATA_CONTENT_SPECIFICATION_ID_ID_SHORT = "contentSpecificationId";
 }
