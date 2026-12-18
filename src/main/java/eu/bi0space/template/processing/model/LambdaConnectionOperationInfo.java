@@ -52,7 +52,7 @@ public class LambdaConnectionOperationInfo implements OperationInfo {
                             try {
                                 Submodel submodel = serviceContext.getPersistence().getSubmodel(
                                         ReferenceHelper.findFirstKeyType(reference, KeyTypes.SUBMODEL),
-                                        QueryModifier.MINIMAL);
+                                        QueryModifier.MAXIMAL);
                                 return handler.apply(submodel, input, inoutput);
                             }
                             catch (PersistenceException | ResourceNotFoundException e) {

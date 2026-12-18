@@ -31,6 +31,7 @@ import eu.bi0space.template.processing.model.SensorLink;
 import eu.bi0space.template.processing.model.SensorLinkType;
 import java.beans.PropertyDescriptor;
 import java.lang.reflect.Method;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -103,6 +104,7 @@ public class TemplateHelper {
     private static GenericConversionService newConversionService(Environment environment, FileStorage<?> fileStorage) {
         GenericConversionService result = new DefaultConversionService();
         result.addConverter(String.class, Reference.class, ReferenceHelper::parse);
+        result.addConverter(Instant.class, String.class, Instant::toString);
         result.addConverter(new ReferableToReferenceConverter(environment));
         result.addConverter(new LangStringConverter());
         result.addConverter(new StringToEnumConverter());
