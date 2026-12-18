@@ -26,10 +26,10 @@ import de.fraunhofer.iosb.ilt.faaast.service.model.api.paging.Page;
 import de.fraunhofer.iosb.ilt.faaast.service.model.api.paging.PagingInfo;
 import de.fraunhofer.iosb.ilt.faaast.service.model.exception.PersistenceException;
 import de.fraunhofer.iosb.ilt.faaast.service.model.exception.ResourceNotFoundException;
+import de.fraunhofer.iosb.ilt.faaast.service.model.messagebus.event.change.ElementCreateEventMessage;
 import de.fraunhofer.iosb.ilt.faaast.service.model.visitor.ReferenceCollector;
 import de.fraunhofer.iosb.ilt.faaast.service.submodeltemplate.SubmodelTemplateProcessor;
 import de.fraunhofer.iosb.ilt.faaast.service.util.EnvironmentHelper;
-import de.fraunhofer.iosb.ilt.faaast.service.util.LambdaExceptionHelper;
 import de.fraunhofer.iosb.ilt.faaast.service.util.ReferenceBuilder;
 import de.fraunhofer.iosb.ilt.faaast.service.util.ReferenceHelper;
 import de.fraunhofer.iosb.ilt.faaast.service.util.StringHelper;
@@ -61,8 +61,10 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.eclipse.digitaltwin.aas4j.v3.model.AbstractLangString;
 import org.eclipse.digitaltwin.aas4j.v3.model.AssetAdministrationShell;
+import org.eclipse.digitaltwin.aas4j.v3.model.ConceptDescription;
 import org.eclipse.digitaltwin.aas4j.v3.model.DataTypeDefXsd;
 import org.eclipse.digitaltwin.aas4j.v3.model.Environment;
+import org.eclipse.digitaltwin.aas4j.v3.model.Identifiable;
 import org.eclipse.digitaltwin.aas4j.v3.model.OperationVariable;
 import org.eclipse.digitaltwin.aas4j.v3.model.Property;
 import org.eclipse.digitaltwin.aas4j.v3.model.Qualifiable;
@@ -414,13 +416,27 @@ public abstract class AbstractTemplatingSubmodelTemplateProcessor<T extends Abst
 
 
     protected static void save(Environment environment, ServiceContext serviceContext) {
+        environment.getAssetAdministrationShells().forEach(elem -> saveAndPublish(elem, serviceContext));
+        environment.getSubmodels().forEach(elem -> saveAndPublish(elem, serviceContext));
+        environment.getConceptDescriptions().forEach(elem -> saveAndPublish(elem, serviceContext));
+    }
+
+
+    private static void saveAndPublish(Identifiable element, ServiceContext serviceContext) {
         try {
-            environment.getAssetAdministrationShells().forEach(LambdaExceptionHelper.rethrowConsumer(serviceContext.getPersistence()::save));
-            environment.getSubmodels().forEach(LambdaExceptionHelper.rethrowConsumer(serviceContext.getPersistence()::save));
-            environment.getConceptDescriptions().forEach(LambdaExceptionHelper.rethrowConsumer(serviceContext.getPersistence()::save));
+            switch (element) {
+                case Submodel sm -> serviceContext.getPersistence().save(sm);
+                case AssetAdministrationShell aas -> serviceContext.getPersistence().save(aas);
+                case ConceptDescription cd -> serviceContext.getPersistence().save(cd);
+                default -> throw new IllegalStateException("Unexpected value: " + element);
+            }
+            serviceContext.getMessageBus().publish(
+                    ElementCreateEventMessage.builder()
+                            .element(element)
+                            .value(element)
+                            .build());
         }
-        catch (Exception e) {
-            //
+        catch (Exception ignored) {
         }
     }
 
